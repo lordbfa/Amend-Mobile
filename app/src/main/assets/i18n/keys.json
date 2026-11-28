@@ -896,5 +896,16 @@
 "Checking…",
 "Tor check passed: the Tor Project sees a Tor exit ({0}), not your address.",
 "Tor check failed: the request didn't come out of Tor.",
-"SOS never waits for Tor: if Tor isn't ready, an SOS goes out directly."
+"SOS never waits for Tor: if Tor isn't ready, an SOS goes out directly.",
+"Their care notes and photos are removed from this phone too.",
+"Photos",
+"Photos of {0} stay on this phone. Tap one to share it to your story; it's encrypted for each person you share with.",
+"Add a photo of {0}.",
+"Couldn't read that photo",
+"{0} has {1} photos already",
+"Share to story",
+"Write on the photo…",
+"Write on the photo",
+"Move the text",
+"Text colour"
 ]

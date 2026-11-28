@@ -896,5 +896,16 @@
 "Wird geprüft…",
 "Tor-Prüfung bestanden: Das Tor Project sieht einen Tor-Ausgang ({0}), nicht deine Adresse.",
 "Tor-Prüfung fehlgeschlagen: Die Anfrage kam nicht über Tor.",
-"SOS wartet nie auf Tor: Ist Tor nicht bereit, geht ein SOS direkt raus."
+"SOS wartet nie auf Tor: Ist Tor nicht bereit, geht ein SOS direkt raus.",
+"Die Pflegenotizen und Fotos werden auch von diesem Telefon entfernt.",
+"Fotos",
+"Fotos von {0} bleiben auf diesem Telefon. Tippe auf eines, um es in deiner Story zu teilen; es wird für jede Person einzeln verschlüsselt.",
+"Füge ein Foto von {0} hinzu.",
+"Das Foto konnte nicht gelesen werden",
+"{0} hat schon {1} Fotos",
+"In Story teilen",
+"Auf das Foto schreiben…",
+"Auf das Foto schreiben",
+"Text verschieben",
+"Textfarbe"
 ]
