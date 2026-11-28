@@ -49,11 +49,21 @@ export interface Settings {
   disappearAt: Record<string, number>;
   /** message id → who unsent it (an unsend can arrive before its message) */
   unsent: Record<string, string>;
+  /** keys blocked by amend's safety team (the public moderation list), and its date */
+  modBlocked: string[];
+  modListAt: number;
+  /** under 18: the stranger shield (only accepted people, or chats you started, can reach you) */
+  minor: boolean;
 }
+
+/** amend's safety team (data/Moderation.kt): a public kind-10000 list of blocked keys. */
+export const MODERATOR = '8be50ce80fe302c24bbc4e7813e13da42db35ef9a7436c654f28c1fb5467ecf7';
+const MOD_LIST_KIND = 10000;
+const SUB_MOD = 'amend-mod';
 
 const DEFAULT_SETTINGS = (): Settings => ({
   relays: [...DEFAULT_RELAYS], accepted: [], blocked: [], lastSync: 0, readReceipts: true,
-  disappear: {}, disappearAt: {}, unsent: {},
+  disappear: {}, disappearAt: {}, unsent: {}, modBlocked: [], modListAt: 0, minor: false,
 });
 
 export type Protection = 'full' | 'basic' | 'unreachable';
@@ -106,13 +116,13 @@ export class Repo {
   // ---------------------------------------------------------------- setup
 
   /** Links this browser as a new device of the account in [code]. */
-  static async link(vault: Vault, code: LinkCode): Promise<Repo> {
+  static async link(vault: Vault, code: LinkCode, minor = false): Promise<Repo> {
     if (!code.identity) throw new Error('Turn on Full protection on your phone (Settings → Security & transparency), then show the link code again.');
     const pubkey = publicKeyOf(code.secretKey);
     const state = Ratchet.createState(code.identity, code.identityCreated);
     await vault.put('account', { secret: hex(code.secretKey), pubkey, linkedAt: nowSeconds() } satisfies Account);
     await vault.put('ratchet', state);
-    await vault.put('settings', DEFAULT_SETTINGS());
+    await vault.put('settings', { ...DEFAULT_SETTINGS(), minor });
     return Repo.open(vault);
   }
 
@@ -172,6 +182,7 @@ export class Repo {
     });
     this.pool.setRelays(this.relayList());
     this.pool.subscribe(SUB_DM, this.dmFilters());
+    this.pool.subscribe(SUB_MOD, [{ kinds: [MOD_LIST_KIND], authors: [MODERATOR], limit: 1 }]);
     this.resubscribeMeta();
     this.pool.connect();
     void this.maintainRatchet(true);
@@ -235,6 +246,7 @@ export class Repo {
     if (this.closed) return;
     try {
       if (ev.kind === Kinds.GIFT_WRAP && sub === SUB_DM) await this.handleWrap(ev);
+      else if (sub === SUB_MOD) this.applyModerationList(ev);
       else if (sub === SUB_META && isValid(ev)) {
         if (ev.kind === Kinds.METADATA) this.handleMetadata(ev);
         else if (ev.kind === Kinds.DM_RELAYS) this.handleInboxRelays(ev);
@@ -243,6 +255,16 @@ export class Repo {
     } catch (e) {
       console.warn('amend: event not handled', e);
     }
+  }
+
+  private applyModerationList(e: NostrEvent): void {
+    if (e.kind !== MOD_LIST_KIND || e.pubkey !== MODERATOR || !isValid(e)) return;
+    if (e.created_at <= this.settings.modListAt || e.created_at > nowSeconds() + 15 * 60) return;
+    this.settings.modBlocked = tagValues(e, 'p').map((p) => p.toLowerCase()).filter((p) => isHex64(p) && p !== MODERATOR).slice(0, 50_000);
+    this.settings.modListAt = e.created_at;
+    for (const p of this.settings.modBlocked) this.chats.delete(p);
+    this.saveSoon();
+    this.changed();
   }
 
   private handleMetadata(ev: NostrEvent): void {
@@ -307,6 +329,9 @@ export class Repo {
     const peer = fromMe ? (tagValues(r, 'p').find((p) => p !== this.me) ?? this.me) : r.pubkey;
     if (!isHex64(peer)) return;
     if (this.settings.blocked.includes(peer)) return;
+    if (!fromMe && this.settings.modBlocked.includes(r.pubkey)) return;
+    // stranger shield (under 18): only people you've accepted, or chats you started, can reach you
+    if (this.settings.minor && !fromMe && !this.isAccepted(peer)) return;
     const expiresAt = Number(firstTag(r, 'expiration') ?? 0) || 0;
     if (expiresAt > 0 && expiresAt <= nowSeconds()) return;
     const base = { peer, fromMe, createdAt: r.created_at, status: (fromMe ? 'sent' : 'received') as Status, secure, expiresAt: expiresAt || undefined };

@@ -12,8 +12,12 @@ protected, alongside your phone.
 Phase 1 (now): one-to-one chats with Full protection and mailboxes, message requests, read
 receipts, replies, edits, unsend, reactions, disappearing messages,
 security codes, and unlinking. SOS alerts from friends appear in the chat with a map link.
+The same safety rules as the app: amend's moderation list, and the stranger shield for people
+under 18 (asked when linking; the answer stays in the browser).
 
-Later: shared gardens, photos and files, stories and Instants, the forest and the eco map, calls.
+Next: the same look as the app and the website, and everything eco except walking (planting and
+growing trees, the forest, points, achievements, challenges, the eco map, Grove, animal welfare);
+then shared gardens, photos and files, stories and Instants, calls.
 
 Not possible in a browser: built-in Tor (use Tor Browser or Orbot's VPN mode instead), sending
 SOS with background location, the offline mesh, the watch app, step counting, screenshot

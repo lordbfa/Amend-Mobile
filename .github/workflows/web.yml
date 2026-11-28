@@ -92,11 +92,11 @@ jobs:
             web/app/dist
             web/app/dist-SHA256SUMS.txt
 
-  # web.getamend.app: Cloudflare Pages, only from main, only once the owner has added the
-  # CLOUDFLARE_API_TOKEN and CLOUDFLARE_ACCOUNT_ID repository secrets.
+  # Cloudflare Pages, once the owner has added the CLOUDFLARE_API_TOKEN and CLOUDFLARE_ACCOUNT_ID
+  # repository secrets: main → web.getamend.app, the web branch → a preview address for testing.
   deploy:
     needs: signal-wasm
-    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    if: github.event_name == 'push' && (github.ref == 'refs/heads/main' || github.ref == 'refs/heads/web')
     runs-on: ubuntu-latest
     environment: amend-web
     steps:
@@ -111,4 +111,4 @@ jobs:
           if [ -z "$CLOUDFLARE_API_TOKEN" ] || [ -z "$CLOUDFLARE_ACCOUNT_ID" ]; then
             echo "Cloudflare secrets not set: skipping the deploy."; exit 0
           fi
-          npx --yes wrangler@4.169.0 pages deploy dist --project-name amend-web --branch main --commit-hash "$GITHUB_SHA"
+          npx --yes wrangler@4.169.0 pages deploy dist --project-name amend-web --branch "$GITHUB_REF_NAME" --commit-hash "$GITHUB_SHA"

@@ -114,6 +114,7 @@ function Scanner({ onResult, onError }: { onResult: (v: string) => void; onError
 function PasswordStep({ code, onLinked, back }: { code: LinkCode; onLinked: (v: Vault, r: Repo) => void; back: () => void }) {
   const [pw, setPw] = useState('');
   const [pw2, setPw2] = useState('');
+  const [age, setAge] = useState<'adult' | 'teen' | ''>('');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
 
@@ -122,10 +123,11 @@ function PasswordStep({ code, onLinked, back }: { code: LinkCode; onLinked: (v: 
     setError('');
     if (pw.length < 8) { setError('Use at least 8 characters.'); return; }
     if (pw !== pw2) { setError("The passwords don't match."); return; }
+    if (!age) { setError('Choose your age group.'); return; }
     setBusy(true);
     try {
       const vault = await Vault.create(pw);
-      const repo = await Repo.link(vault, code);
+      const repo = await Repo.link(vault, code, age === 'teen');
       onLinked(vault, repo);
     } catch (err) {
       setError(err instanceof Error ? err.message : String(err));
@@ -142,6 +144,12 @@ function PasswordStep({ code, onLinked, back }: { code: LinkCode; onLinked: (v: 
       <input id="pw" class="field" type="password" autocomplete="new-password" value={pw} onInput={(e) => setPw((e.target as HTMLInputElement).value)} />
       <label class="lbl" for="pw2">Repeat it</label>
       <input id="pw2" class="field" type="password" autocomplete="new-password" value={pw2} onInput={(e) => setPw2((e.target as HTMLInputElement).value)} />
+      <label class="lbl">Your age</label>
+      <div class="row small">
+        <label><input type="radio" name="age" checked={age === 'adult'} onChange={() => setAge('adult')} /> 18 or older</label>
+        <label><input type="radio" name="age" checked={age === 'teen'} onChange={() => setAge('teen')} /> 13 to 17</label>
+      </div>
+      <p class="muted small">Under 18, only people you accept can message you. The answer stays in this browser. amend isn't for children under 13.</p>
       {error ? <div class="error">{error}</div> : null}
       <div class="row" style={{ marginTop: '16px' }}>
         <button type="button" class="btn ghost" onClick={back} disabled={busy}>Back</button>
