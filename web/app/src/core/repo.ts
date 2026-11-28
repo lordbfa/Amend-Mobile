@@ -44,7 +44,17 @@ export interface Settings {
   blocked: string[];
   lastSync: number;
   readReceipts: boolean;
+  /** disappearing-message timer per chat (seconds), and when it was last changed */
+  disappear: Record<string, number>;
+  disappearAt: Record<string, number>;
+  /** message id → who unsent it (an unsend can arrive before its message) */
+  unsent: Record<string, string>;
 }
+
+const DEFAULT_SETTINGS = (): Settings => ({
+  relays: [...DEFAULT_RELAYS], accepted: [], blocked: [], lastSync: 0, readReceipts: true,
+  disappear: {}, disappearAt: {}, unsent: {},
+});
 
 export type Protection = 'full' | 'basic' | 'unreachable';
 
@@ -64,7 +74,7 @@ export class Repo {
   private ratchet!: Ratchet;
   private account!: Account;
   private secret!: Uint8Array;
-  settings: Settings = { relays: [], accepted: [], blocked: [], lastSync: 0, readReceipts: true };
+  settings: Settings = DEFAULT_SETTINGS();
   chats = new Map<string, ChatMessage[]>();
   profiles = new Map<string, Profile>();
   private inbox = new Map<string, string[]>();
@@ -79,6 +89,15 @@ export class Repo {
   /** relay → state, for the network screen */
   relayStates = new Map<string, string>();
   onNotify: ((peer: string, m: ChatMessage, request: boolean) => void) | null = null;
+  /** every write to the vault, in order (the ratchet state must never be written out of order) */
+  private writes: Promise<void> = Promise.resolve();
+  /** incoming events, one at a time */
+  private inbound: Promise<void> = Promise.resolve();
+  private timer: ReturnType<typeof setInterval> | null = null;
+  /** locked: nothing is handled or written any more */
+  private closed = false;
+  /** an edit that arrived before its message: id → [by, at, text] */
+  private pendingEdits = new Map<string, [string, number, string]>();
 
   private constructor(private readonly vault: Vault) {}
 
@@ -93,7 +112,7 @@ export class Repo {
     const state = Ratchet.createState(code.identity, code.identityCreated);
     await vault.put('account', { secret: hex(code.secretKey), pubkey, linkedAt: nowSeconds() } satisfies Account);
     await vault.put('ratchet', state);
-    await vault.put('settings', { relays: [...DEFAULT_RELAYS], accepted: [], blocked: [], lastSync: 0, readReceipts: true } satisfies Settings);
+    await vault.put('settings', DEFAULT_SETTINGS());
     return Repo.open(vault);
   }
 
@@ -106,9 +125,13 @@ export class Repo {
     r.account = account;
     r.secret = unhex(account.secret);
     const store = SignalStore.load(state.signal);
-    r.ratchet = new Ratchet(account.pubkey, store, state, (s) => { void vault.put('ratchet', s); });
+    r.ratchet = new Ratchet(account.pubkey, store, state, (s) => {
+      // a copy as it is now, written after everything queued before it
+      const snapshot: RatchetState = JSON.parse(JSON.stringify(s));
+      void r.enqueue(() => vault.put('ratchet', snapshot));
+    });
     r.messenger = new Messenger(account.pubkey, r.secret, r.ratchet);
-    r.settings = { ...r.settings, ...((await vault.get<Settings>('settings')) ?? {}) };
+    r.settings = { ...DEFAULT_SETTINGS(), ...((await vault.get<Settings>('settings')) ?? {}) };
     for (const [k, v] of Object.entries((await vault.get<Record<string, Profile>>('profiles')) ?? {})) r.profiles.set(k, v);
     for (const [k, v] of Object.entries((await vault.get<Record<string, string[]>>('inbox')) ?? {})) r.inbox.set(k, v);
     for (const id of (await vault.get<string[]>('seen')) ?? []) r.seen.add(id);
@@ -126,9 +149,21 @@ export class Repo {
 
   private changed(): void { for (const fn of this.listeners) fn(); }
 
+  private enqueue(fn: () => Promise<void>): Promise<void> {
+    if (this.closed) return this.writes;
+    const next = this.writes.then(fn, fn).catch((e) => console.warn('amend: write failed', e));
+    this.writes = next;
+    return next;
+  }
+
+  /** Waits until everything written so far is in the vault. */
+  flush(): Promise<void> { return this.writes; }
+
   start(): void {
     this.pool = new RelayPool({
-      onEvent: (relay, sub, ev) => this.handleIncoming(relay, sub, ev),
+      onEvent: (relay, sub, ev) => {
+        this.inbound = this.inbound.then(() => this.handleIncoming(relay, sub, ev)).catch((e) => console.warn('amend: event not handled', e));
+      },
       onEose: (_relay, sub) => {
         if (sub === SUB_DM) { this.settings.lastSync = nowSeconds(); this.saveSoon(); }
       },
@@ -141,10 +176,28 @@ export class Repo {
     this.pool.connect();
     void this.maintainRatchet(true);
     // new week, new mailboxes; disappearing messages
-    setInterval(() => { this.syncMailboxSubscription(); this.dropExpired(); void this.maintainRatchet(); }, 60_000);
+    this.timer = setInterval(() => { this.syncMailboxSubscription(); this.dropExpired(); void this.maintainRatchet(); }, 60_000);
   }
 
-  stop(): void { this.pool?.disconnect(); }
+  stop(): void {
+    if (this.timer) clearInterval(this.timer);
+    this.timer = null;
+    this.pool?.disconnect();
+  }
+
+  /** Lock: stop, finish writing, and forget the keys held in memory. */
+  async close(): Promise<void> {
+    this.stop();
+    if (this.saveTimer) clearTimeout(this.saveTimer);
+    if (this.deliveredTimer) clearTimeout(this.deliveredTimer);
+    this.saveTimer = this.deliveredTimer = null;
+    await this.inbound;
+    await this.save();
+    await this.flush();
+    this.closed = true;
+    try { this.ratchet.store.free(); } catch { /* already freed */ }
+    this.secret.fill(0);
+  }
 
   private relayList(): string[] {
     return [...new Set([...this.settings.relays, ...DEFAULT_RELAYS, ...(this.inbox.get(this.me) ?? [])].map(normalize))];
@@ -178,9 +231,10 @@ export class Repo {
 
   // ---------------------------------------------------------------- incoming
 
-  private handleIncoming(_relay: string, sub: string, ev: NostrEvent): void {
+  private async handleIncoming(_relay: string, sub: string, ev: NostrEvent): Promise<void> {
+    if (this.closed) return;
     try {
-      if (ev.kind === Kinds.GIFT_WRAP && sub === SUB_DM) this.handleWrap(ev);
+      if (ev.kind === Kinds.GIFT_WRAP && sub === SUB_DM) await this.handleWrap(ev);
       else if (sub === SUB_META && isValid(ev)) {
         if (ev.kind === Kinds.METADATA) this.handleMetadata(ev);
         else if (ev.kind === Kinds.DM_RELAYS) this.handleInboxRelays(ev);
@@ -223,7 +277,7 @@ export class Repo {
     this.changed();
   }
 
-  private handleWrap(w: NostrEvent): void {
+  private async handleWrap(w: NostrEvent): Promise<void> {
     if (this.seen.has(w.id)) return;
     // check the id and signature before remembering the id (a forged copy must not hide the real one)
     if (!Messenger.valid(w)) return;
@@ -235,12 +289,15 @@ export class Repo {
     if (res.kind === 'failed') { this.onRatchetFailure(res.envelope); return; }
     if (res.identityChanged) this.onIdentityChanged(res.rumor.pubkey);
     this.handleRumor(res.rumor, res.secure);
-    // the advanced ratchet is written once the message is handled
     if (res.secure) {
+      // as on Android: the message is saved first, then the advanced ratchet
+      await this.save();
       this.ratchet.commit();
+      await this.flush();
       this.syncMailboxSubscription();
+    } else {
+      this.saveSoon();
     }
-    this.saveSoon();
   }
 
   private handleRumor(r: NostrEvent, secure: boolean): void {
@@ -263,7 +320,7 @@ export class Repo {
       }
       case Kinds.DELETION: {
         if (firstTag(r, 'k') === String(Kinds.STORY)) return;
-        for (const id of tagValues(r, 'e')) this.applyUnsend(peer, id, r.pubkey);
+        for (const id of tagValues(r, 'e')) this.applyUnsend(peer, id, r.pubkey, r.created_at);
         return;
       }
       case Kinds.REACTION: {
@@ -299,7 +356,9 @@ export class Repo {
         }
         // live location shares (["amend","live",…]): shown when the web gets maps, later
         if (amendTag(r, 'live') !== undefined) return;
-        if (amendTag(r, 'disappear') !== undefined || amendTag(r, 'group') !== undefined) {
+        const disappear = amendTag(r, 'disappear');
+        if (disappear !== undefined) this.setDisappearLocal(peer, Number(disappear) || 0, r.created_at);
+        if (disappear !== undefined || amendTag(r, 'group') !== undefined) {
           this.add({ ...base, id: r.id, type: 'notice', text: r.content, receipt: 2 });
           return;
         }
@@ -315,6 +374,16 @@ export class Repo {
   private add(m: ChatMessage): void {
     const list = this.chats.get(m.peer) ?? [];
     if (list.some((x) => x.id === m.id)) return;
+    const author = m.fromMe ? this.me : m.peer;
+    // this message was unsent before it reached us
+    if (this.settings.unsent[m.id] === author) m = { ...m, type: 'unsent', text: 'Message unsent' };
+    // an edit that arrived before the message itself
+    const early = this.pendingEdits.get(m.id);
+    if (early) {
+      this.pendingEdits.delete(m.id);
+      const [by, at, text] = early;
+      if (by === author && m.type === 'text' && at - m.createdAt <= UNSEND_WINDOW + 300) m = { ...m, text, editedAt: at };
+    }
     list.push(m);
     list.sort((a, b) => a.createdAt - b.createdAt);
     const isNew = !this.chats.has(m.peer);
@@ -338,6 +407,7 @@ export class Repo {
   }
 
   private applyEdit(peer: string, id: string, by: string, at: number, text: string): void {
+    if (!this.chats.get(peer)?.some((m) => m.id === id)) { this.pendingEdits.set(id, [by, at, text]); return; }
     this.update(peer, (m) => {
       if (m.id !== id) return m;
       const author = m.fromMe ? this.me : m.peer;
@@ -346,16 +416,32 @@ export class Repo {
     });
   }
 
-  private applyUnsend(peer: string, id: string, by: string): void {
+  private applyUnsend(peer: string, id: string, by: string, at: number): void {
+    this.settings.unsent[id] = by;
     this.update(peer, (m) => {
       if (m.id !== id) return m;
       const author = m.fromMe ? this.me : m.peer;
-      return author === by ? { ...m, type: 'unsent', text: 'Message unsent', reactions: undefined } : m;
+      return author === by && at - m.createdAt <= UNSEND_WINDOW + 300 && m.type !== 'unsent'
+        ? { ...m, type: 'unsent', text: 'Message unsent', reactions: undefined, replyTo: undefined }
+        : m;
     });
   }
 
+  private setDisappearLocal(peer: string, secs: number, at: number): void {
+    // history can arrive out of order: only a newer change wins
+    if ((this.settings.disappearAt[peer] ?? 0) > at) return;
+    if (secs > 0) this.settings.disappear[peer] = secs; else delete this.settings.disappear[peer];
+    this.settings.disappearAt[peer] = at;
+    this.saveSoon();
+  }
+
+  /** The chat's disappearing-message timer in seconds (0 = off). */
+  disappearOf(peer: string): number { return this.settings.disappear[peer] ?? 0; }
+
   private applyReaction(peer: string, id: string, by: string, emoji: string): void {
-    const e = [...emoji].slice(0, 2).join('');
+    // the first character as the user sees it (as Android's BreakIterator); "-" removes
+    const t = emoji.trim().slice(0, 64);
+    const e = t === '-' || !t ? t : ([...new Intl.Segmenter().segment(t)][0]?.segment ?? '');
     this.update(peer, (m) => {
       if (m.id !== id) return m;
       const reactions = { ...(m.reactions ?? {}) };
@@ -391,7 +477,9 @@ export class Repo {
     // a tiny protected message starts a fresh session on their side too
     const sender = envelope.pubkey;
     const ping = makeRumor(this.me, Kinds.RATCHET_RESET, '', [['p', sender]]);
-    for (const w of this.wrapsFor(ping, sender)) { this.seen.add(w.id); void this.pool.publish(w, this.inboxFor(sender)); }
+    const pings = this.wrapsFor(ping, sender);
+    for (const w of pings) this.seen.add(w.id);
+    void this.flush().then(() => { for (const w of pings) void this.pool.publish(w, this.inboxFor(sender)); });
     if (sender === this.me) return;
     this.add({
       id: `fs-fail-${envelope.id}`, peer: sender, fromMe: false, createdAt: envelope.created_at, type: 'notice', status: 'received', receipt: 2,
@@ -411,6 +499,8 @@ export class Repo {
     const ws = this.wrapsFor(r, peer, expiration);
     const toSelf = peer !== this.me ? this.wrapsFor(r, this.me, expiration) : [];
     for (const w of [...ws, ...toSelf]) this.seen.add(w.id);
+    // the ratchet state that made these is written before any of them leaves
+    await this.flush();
     for (const w of toSelf) void this.pool.publish(w, this.inboxFor(this.me));
     if (!ws.length) return 0;
     const counts = await Promise.all(ws.map(async (w) => (await this.pool.publish(w, this.inboxFor(peer))).filter((x) => x.accepted).length));
@@ -427,11 +517,15 @@ export class Repo {
     if (!body) return;
     const tags: string[][] = [['p', peer]];
     if (replyTo) tags.push(['e', replyTo]);
+    // disappearing messages: the chat's timer, as on Android (sendRumor)
+    const timer = this.disappearOf(peer);
+    const expiresAt = timer > 0 ? nowSeconds() + timer : undefined;
+    if (expiresAt) tags.push(['expiration', String(expiresAt)]);
     const r = makeRumor(this.me, Kinds.CHAT_MESSAGE, body, tags);
     if (!this.isAccepted(peer)) this.accept(peer);
-    this.add({ id: r.id, peer, fromMe: true, text: body, createdAt: r.created_at, type: 'text', status: 'sending', replyTo, secure: this.protectionOf(peer) === 'full' });
+    this.add({ id: r.id, peer, fromMe: true, text: body, createdAt: r.created_at, type: 'text', status: 'sending', replyTo, expiresAt, secure: this.protectionOf(peer) === 'full' });
     let n = 0;
-    try { n = await this.publishRumor(peer, r); } catch { n = 0; }
+    try { n = await this.publishRumor(peer, r, expiresAt); } catch { n = 0; }
     this.update(peer, (m) => (m.id === r.id ? { ...m, status: n > 0 ? 'sent' : 'failed' } : m));
     this.saveSoon();
   }
@@ -453,7 +547,7 @@ export class Repo {
   async unsend(peer: string, id: string): Promise<boolean> {
     const m = this.chats.get(peer)?.find((x) => x.id === id);
     if (!m || !this.canUnsend(m)) return false;
-    this.applyUnsend(peer, id, this.me);
+    this.applyUnsend(peer, id, this.me, nowSeconds());
     const r = makeRumor(this.me, Kinds.DELETION, '', [['p', peer], ['e', id], ['k', '14']]);
     this.saveSoon();
     return (await this.publishRumor(peer, r)) > 0;
@@ -493,6 +587,7 @@ export class Repo {
     if (until) tags.push(['amend-until', String(until)]);
     const ws = this.wrapsFor(makeRumor(this.me, Kinds.RECEIPT, '', tags), peer);
     for (const w of ws) this.seen.add(w.id);
+    await this.flush();
     const counts = await Promise.all(ws.map(async (w) => (await this.pool.publish(w, this.inboxFor(peer))).filter((x) => x.accepted).length));
     return Math.max(0, ...counts);
   }
@@ -534,14 +629,15 @@ export class Repo {
   block(peer: string): void {
     if (!this.settings.blocked.includes(peer)) this.settings.blocked.push(peer);
     this.chats.delete(peer);
-    void this.vault.remove(`chat:${peer}`);
+    this.dirtyChats.add(peer);
     this.saveSoon();
     this.changed();
   }
 
   deleteChat(peer: string): void {
     this.chats.delete(peer);
-    void this.vault.remove(`chat:${peer}`);
+    this.dirtyChats.add(peer);
+    this.saveSoon();
     this.changed();
   }
 
@@ -585,6 +681,7 @@ export class Repo {
   async unlink(): Promise<void> {
     try { await this.pool.publish(this.ratchet.retiredBundle(this.secret), [...DEFAULT_RELAYS, ...this.inboxFor(this.me)]); } catch { /* best effort */ }
     this.stop();
+    await this.flush();
     this.vault.lock();
     await Vault.wipe();
   }
@@ -600,20 +697,26 @@ export class Repo {
   }
 
   private saveSoon(): void {
+    if (this.closed) return;
     this.saveTimer ??= setTimeout(() => { this.saveTimer = null; void this.save(); }, 400);
   }
 
-  async save(): Promise<void> {
-    await this.vault.put('settings', this.settings);
+  /** Queues a write of settings, seen ids and changed chats (copies as they are now). */
+  save(): Promise<void> {
     const ids = [...this.seen];
     if (ids.length > SEEN_LIMIT) this.seen = new Set(ids.slice(-SEEN_LIMIT));
-    await this.vault.put('seen', [...this.seen]);
-    const dirty = [...this.dirtyChats];
+    const settings: Settings = JSON.parse(JSON.stringify(this.settings));
+    const seen = [...this.seen];
+    const chats = [...this.dirtyChats].map((peer) => [peer, this.chats.get(peer)] as const);
     this.dirtyChats.clear();
-    for (const peer of dirty) {
-      const list = this.chats.get(peer);
-      if (list) await this.vault.put(`chat:${peer}`, list);
-    }
+    return this.enqueue(async () => {
+      await this.vault.put('settings', settings);
+      await this.vault.put('seen', seen);
+      for (const [peer, list] of chats) {
+        if (list) await this.vault.put(`chat:${peer}`, list);
+        else await this.vault.remove(`chat:${peer}`);
+      }
+    });
   }
 
   /** For the "This browser" screen. */

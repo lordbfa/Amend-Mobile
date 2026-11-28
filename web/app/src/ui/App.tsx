@@ -75,7 +75,7 @@ export function App() {
       return (
         <Messenger
           repo={screen.repo}
-          onLock={() => { screen.repo.stop(); screen.vault.lock(); setScreen({ kind: 'unlock' }); }}
+          onLock={async () => { await screen.repo.close(); screen.vault.lock(); setScreen({ kind: 'unlock' }); }}
           onUnlinked={() => setScreen({ kind: 'welcome' })}
         />
       );

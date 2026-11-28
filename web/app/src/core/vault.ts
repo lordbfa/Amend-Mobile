@@ -3,7 +3,10 @@
 // unlocked. Each record is bound to its name (AAD), so records can't be swapped around.
 import { utf8, fromUtf8 } from './bytes';
 
-const DB = 'amend-web';
+let DB = 'amend-web';
+
+/** For tests: several vaults side by side. */
+export function useDatabase(name: string): void { DB = name; }
 const STORE = 'kv';
 const META = 'meta';
 export const PBKDF2_ITERATIONS = 600_000;
