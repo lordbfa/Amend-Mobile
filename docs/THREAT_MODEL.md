@@ -125,6 +125,12 @@ We'd rather you know these than discover them.
    can read what amend shows on screen. amend can't protect against that.
 7. **Not independently audited.** amend has had an internal security review and automated
    tests, but no independent third-party audit yet. We welcome one and will publish the results.
+8. **amend Web keeps keys in the browser.** Linking amend Web (web.getamend.app) copies your
+   nsec and your account's ratchet identity into that browser. They are encrypted there with a
+   password you choose (PBKDF2-SHA256, 600,000 rounds, AES-256-GCM), not with hardware like a
+   phone's Keystore, and the page's code is served again on every visit, so someone who took
+   over the web server could serve code that steals them. Use amend Web only on a computer you
+   trust; unlinking it tells your contacts the device is gone. See [WEB.md](WEB.md).
 
 ## Supply chain
 

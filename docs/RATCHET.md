@@ -14,8 +14,8 @@ Status: in amend 4.7.0, on by default (Settings → Security & transparency → 
 Today every message is encrypted to the long-term Nostr key (NIP-44), so the nsec opens all of
 them, past and future. With this change the nsec only opens the *outer* gift wrap; the message
 inside is encrypted with the Signal Protocol (PQXDH + Double Ratchet, via libsignal), whose
-keys never leave the phone and change with every message (forward secrecy and
-post-compromise security).
+keys never leave the user's devices and change with every message (forward secrecy and
+post-compromise security). (A device can be a browser: see "amend Web" below.)
 
 ## Keys
 
@@ -24,7 +24,8 @@ post-compromise security).
 * **Ratchet identity key** — one Curve25519 key pair per *account*, made by libsignal. It is
   sealed on the phone with a non-exportable Android Keystore key and is never in a backup.
   "Link another phone" hands it to the new phone inside the link QR code, phone to phone.
-  The nsec alone cannot produce it.
+  The nsec alone cannot produce it. amend Web gets it the same way and keeps it in the browser,
+  encrypted with the user's password (see docs/WEB.md).
 * **Per phone (device id 1–127, registration id):** a signed prekey, a last-resort Kyber-1024
   prekey (post-quantum, required by libsignal) and 20 one-time prekeys, all signed with the
   ratchet identity key.
@@ -131,6 +132,16 @@ the live relay test in CI). Someone whose relays are all like that would miss ma
   nsec, in app-private storage). Someone with the phone's files *and* the nsec can read that
   local history; the promise is about messages in transit and on relays.
 * Shared gardens use pairwise sessions with every member's phones (no group ratchet yet).
+
+## amend Web
+
+amend Web (web/, served at web.getamend.app) is one more device of the account, made the same
+way as a linked phone: it scans the link QR code, gets its own device id and prekeys, and
+publishes its own bundle. It uses the same libsignal version (0.86.5), compiled to WebAssembly,
+and a TypeScript port of `Ratchet.kt`. CI checks it against the real Android code
+(`web/interop`): bundles, first messages, copies to the account's other devices, mailboxes in
+both directions and the security code. A browser starts with no history: messages sent before
+it was linked can't be opened there.
 
 ## Licence
 
