@@ -2,7 +2,8 @@
 // (one-to-one chats with Full protection and mailboxes, requests, receipts, edits, unsend,
 // reactions, disappearing messages). Everything is kept in the encrypted [Vault].
 import { Kinds, NostrEvent, amendTag, firstTag, isValid, publicKeyOf, sign, tagValues } from './event';
-import { TWO_DAYS, rumor as makeRumor, unwrap, wrap } from './giftwrap';
+import { TWO_DAYS, rumor as makeRumor } from './giftwrap';
+import { Messenger } from './protocol';
 import { DEFAULT_RELAYS, Filter, RelayPool, normalize } from './relay';
 import { Ratchet, RatchetState } from './ratchet';
 import { SignalStore } from './signal';
@@ -68,7 +69,7 @@ export class Repo {
   profiles = new Map<string, Profile>();
   private inbox = new Map<string, string[]>();
   private seen = new Set<string>();
-  private mailboxes = new Map<string, [string, Uint8Array]>();
+  private messenger!: Messenger;
   private subscribedBoxes = '';
   private listeners = new Set<() => void>();
   private dirtyChats = new Set<string>();
@@ -106,6 +107,7 @@ export class Repo {
     r.secret = unhex(account.secret);
     const store = SignalStore.load(state.signal);
     r.ratchet = new Ratchet(account.pubkey, store, state, (s) => { void vault.put('ratchet', s); });
+    r.messenger = new Messenger(account.pubkey, r.secret, r.ratchet);
     r.settings = { ...r.settings, ...((await vault.get<Settings>('settings')) ?? {}) };
     for (const [k, v] of Object.entries((await vault.get<Record<string, Profile>>('profiles')) ?? {})) r.profiles.set(k, v);
     for (const [k, v] of Object.entries((await vault.get<Record<string, string[]>>('inbox')) ?? {})) r.inbox.set(k, v);
@@ -152,8 +154,7 @@ export class Repo {
 
   private dmFilters(): Filter[] {
     const since = this.settings.lastSync ? this.settings.lastSync - TWO_DAYS - 600 : null;
-    this.mailboxes = this.ratchet.myMailboxes(since);
-    const boxes = [...this.mailboxes.keys()].sort();
+    const boxes = this.messenger.refreshMailboxes(since);
     this.subscribedBoxes = boxes.join(',');
     const targets: string[][] = [[this.me]];
     for (let i = 0; i < boxes.length; i += 100) targets.push(boxes.slice(i, i + 100));
@@ -225,32 +226,20 @@ export class Repo {
   private handleWrap(w: NostrEvent): void {
     if (this.seen.has(w.id)) return;
     // check the id and signature before remembering the id (a forged copy must not hide the real one)
-    if (!isValid(w)) return;
-    const targets = tagValues(w, 'p');
-    const box = targets.includes(this.me) ? undefined : targets.map((t) => this.mailboxes.get(t)).find(Boolean);
-    if (!targets.includes(this.me) && !box) return;
+    if (!Messenger.valid(w)) return;
+    // addressed to me or one of my mailboxes; checked before the id is remembered
+    if (!this.messenger.isForMe(w)) return;
     this.seen.add(w.id);
-    let outer: NostrEvent;
-    try {
-      outer = unwrap(w, box ? box[1] : this.secret, true);
-    } catch {
-      return;
-    }
-    // a mailbox only ever carries protected messages from the person it is shared with
-    if (box && (outer.kind !== Kinds.RATCHET_MESSAGE || outer.pubkey !== box[0])) return;
-    if (outer.kind !== Kinds.RATCHET_MESSAGE) {
-      this.handleRumor(outer, false);
-      this.saveSoon();
-      return;
-    }
-    const opened = this.ratchet.decrypt(outer);
-    if (opened.kind === 'ignore') return;
-    if (opened.kind === 'failed') { this.onRatchetFailure(outer); return; }
-    if (opened.identityChanged) this.onIdentityChanged(outer.pubkey);
-    this.handleRumor(opened.inner, true);
+    const res = this.messenger.open(w);
+    if (res.kind === 'none') return;
+    if (res.kind === 'failed') { this.onRatchetFailure(res.envelope); return; }
+    if (res.identityChanged) this.onIdentityChanged(res.rumor.pubkey);
+    this.handleRumor(res.rumor, res.secure);
     // the advanced ratchet is written once the message is handled
-    this.ratchet.commit();
-    this.syncMailboxSubscription();
+    if (res.secure) {
+      this.ratchet.commit();
+      this.syncMailboxSubscription();
+    }
     this.saveSoon();
   }
 
@@ -414,28 +403,8 @@ export class Repo {
 
   private inboxFor(peer: string): string[] { return this.inbox.get(peer) ?? DEFAULT_RELAYS; }
 
-  /** Where a protected wrap goes: the shared mailbox once that device reads them, else the npub. */
-  private addressFor(who: string, envelope: NostrEvent): string {
-    if (!this.ratchet.mailboxReady(who, envelope)) return who;
-    return this.ratchet.mailboxFor(who) ?? who;
-  }
-
-  /**
-   * A rumor becomes gift wraps for [who] (a contact, or me for my other devices). Protected when
-   * possible; plain NIP-17 only for people who never used protection. Empty: nobody to send to.
-   * The web is always "protection on": it only links when the phone has Full protection.
-   */
   private wrapsFor(r: NostrEvent, who: string, expiration?: number): NostrEvent[] {
-    const mine = who === this.me;
-    const pinned = !mine && this.ratchet.isPinned(who);
-    const plain = () => wrap(r, this.secret, who, { expiration });
-    const protectedWraps = this.ratchet.canReach(who)
-      ? this.ratchet.encrypt(who, r).map((env) => wrap(env, this.secret, this.addressFor(who, env), { expiration }))
-      : [];
-    if (protectedWraps.length) return protectedWraps;
-    if (mine) return []; // my other devices: only protected copies
-    if (pinned) return []; // someone who has used protection never gets a quiet plain message
-    return [plain()];
+    return this.messenger.wrapsFor(r, who, { expiration });
   }
 
   private async publishRumor(peer: string, r: NostrEvent, expiration?: number): Promise<number> {

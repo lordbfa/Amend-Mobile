@@ -61,6 +61,22 @@ jobs:
           WASM_PKG: ${{ github.workspace }}/web/signal-wasm/pkg-node/amend_signal_wasm.js
         run: gradle run --no-daemon --console=plain
 
+      - name: amend Web tests
+        working-directory: web/app
+        run: |
+          mkdir -p src/wasm && cp -r ../signal-wasm/pkg-web src/wasm/
+          npm ci --no-audit --no-fund
+          npm run check
+          npx vitest run
+          npx esbuild test/interop-peer.ts --bundle --platform=node --format=esm --outfile=../interop/build/web-peer.mjs --log-level=warning
+
+      - name: amend Web against the Android app's own code
+        working-directory: web/interop
+        env:
+          WEB_PEER: ${{ github.workspace }}/web/interop/build/web-peer.mjs
+          WASM_FILE: ${{ github.workspace }}/web/signal-wasm/pkg-web/amend_signal_wasm_bg.wasm
+        run: gradle androidInterop --no-daemon --console=plain
+
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:
           name: signal-wasm-web

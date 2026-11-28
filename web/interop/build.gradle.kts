@@ -1,5 +1,7 @@
 plugins {
     application
+    // the Android app's Kotlin version
+    kotlin("jvm") version "2.1.0"
 }
 
 repositories {
@@ -12,10 +14,19 @@ dependencies {
     implementation("com.google.code.gson:gson:2.11.0")
 }
 
-java {
-    toolchain { languageVersion.set(JavaLanguageVersion.of(21)) }
+kotlin {
+    jvmToolchain(21)
+    // the Android app's own protocol code (pure Kotlin): the "phones" in AndroidInterop
+    sourceSets["main"].kotlin.srcDir("../../app/src/main/java/app/amend/messenger/core")
 }
 
 application {
     mainClass.set("Interop")
+}
+
+// browser (WebAssembly) against the real Android app code
+tasks.register<JavaExec>("androidInterop") {
+    group = "verification"
+    classpath = sourceSets["main"].runtimeClasspath
+    mainClass.set("AndroidInteropKt")
 }
