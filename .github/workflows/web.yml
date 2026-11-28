@@ -69,6 +69,9 @@ jobs:
           npm run check
           npx vitest run
           npx esbuild test/interop-peer.ts --bundle --platform=node --format=esm --outfile=../interop/build/web-peer.mjs --log-level=warning
+          npx vite build
+          (cd dist && find . -type f -exec sha256sum {} + | sort -k2) > dist-SHA256SUMS.txt
+          cat dist-SHA256SUMS.txt
 
       - name: amend Web against the Android app's own code
         working-directory: web/interop
@@ -81,3 +84,31 @@ jobs:
         with:
           name: signal-wasm-web
           path: web/signal-wasm/pkg-web
+
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: amend-web-dist
+          path: |
+            web/app/dist
+            web/app/dist-SHA256SUMS.txt
+
+  # web.getamend.app: Cloudflare Pages, only from main, only once the owner has added the
+  # CLOUDFLARE_API_TOKEN and CLOUDFLARE_ACCOUNT_ID repository secrets.
+  deploy:
+    needs: signal-wasm
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    environment: amend-web
+    steps:
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
+        with:
+          name: amend-web-dist
+      - name: Deploy to Cloudflare Pages
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        run: |
+          if [ -z "$CLOUDFLARE_API_TOKEN" ] || [ -z "$CLOUDFLARE_ACCOUNT_ID" ]; then
+            echo "Cloudflare secrets not set: skipping the deploy."; exit 0
+          fi
+          npx --yes wrangler@4.169.0 pages deploy dist --project-name amend-web --branch main --commit-hash "$GITHUB_SHA"
