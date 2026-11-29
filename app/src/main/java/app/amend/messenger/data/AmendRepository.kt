@@ -115,6 +115,7 @@ class AmendRepository(
             name = pet.name.trim().take(60), breed = pet.breed.trim().take(60), age = pet.age.trim().take(40),
             has = pet.has.trim().take(Pet.MAX_TEXT),
             notes = pet.notes.filter { it.text.isNotBlank() }.map { it.copy(text = it.text.trim().take(Pet.MAX_TEXT)) }.take(Pet.MAX_NOTES),
+            photos = pet.photos.filter(Pet::isPhotoName).distinct().take(Pet.MAX_PHOTOS),
         )
         if (clean.name.isBlank()) return
         _pets.update { list ->
@@ -125,8 +126,36 @@ class AmendRepository(
     }
 
     fun deletePet(id: String) {
+        _pets.value.firstOrNull { it.id == id }?.photos?.forEach { runCatching { petPhotoFile(it).delete() } }
         _pets.update { list -> list.filterNot { it.id == id } }
         runCatching { store.savePets(_pets.value) }
+    }
+
+    private val petPhotoDir = File(dir, "pets").apply { mkdirs() }
+
+    /** Where one of the animals' photos is kept (app-private storage, never backed up). */
+    fun petPhotoFile(name: String): File {
+        require(Pet.isPhotoName(name)) { "bad photo name" }
+        return File(petPhotoDir, name)
+    }
+
+    /**
+     * Adds a photo (already resized, with its hidden camera data removed: MediaPrep.photo) to
+     * [petId], newest first. Returns false when the animal has [Pet.MAX_PHOTOS] already.
+     */
+    fun addPetPhoto(petId: String, jpeg: ByteArray): Boolean {
+        val pet = _pets.value.firstOrNull { it.id == petId } ?: return false
+        if (pet.photos.size >= Pet.MAX_PHOTOS) return false
+        val name = app.amend.messenger.core.crypto.Rand.bytes(8).toHex() + ".jpg"
+        petPhotoFile(name).writeBytes(jpeg)
+        savePet(pet.copy(photos = listOf(name) + pet.photos))
+        return true
+    }
+
+    fun removePetPhoto(petId: String, name: String) {
+        val pet = _pets.value.firstOrNull { it.id == petId } ?: return
+        runCatching { petPhotoFile(name).delete() }
+        savePet(pet.copy(photos = pet.photos - name))
     }
 
     private val _relays = MutableStateFlow(settings.relays)

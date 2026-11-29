@@ -896,5 +896,16 @@
 "Kontrol ediliyor…",
 "Tor kontrolü başarılı: Tor Project senin adresini değil, bir Tor çıkışını ({0}) görüyor.",
 "Tor kontrolü başarısız: istek Tor üzerinden çıkmadı.",
-"SOS asla Tor'u beklemez: Tor hazır değilse SOS doğrudan gönderilir."
+"SOS asla Tor'u beklemez: Tor hazır değilse SOS doğrudan gönderilir.",
+"Bakım notları ve fotoğrafları da bu telefondan silinir.",
+"Fotoğraflar",
+"{0} fotoğrafları bu telefonda kalır. Hikâyende paylaşmak için birine dokun; paylaştığın her kişi için ayrı şifrelenir.",
+"{0} için bir fotoğraf ekle.",
+"Bu fotoğraf okunamadı",
+"{0} zaten {1} fotoğrafa sahip",
+"Hikâyede paylaş",
+"Fotoğrafın üzerine yaz…",
+"Fotoğrafın üzerine yaz",
+"Yazıyı taşı",
+"Yazı rengi"
 ]

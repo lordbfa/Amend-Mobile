@@ -1,6 +1,19 @@
 package app.amend.messenger.ui.screens
 
 import android.content.Intent
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.PickVisualMediaRequest
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.Image
+import androidx.compose.foundation.layout.aspectRatio
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.ui.graphics.ImageBitmap
+import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.layout.ContentScale
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -60,6 +73,37 @@ private val Leaf = Color(0xFF2BB673)
 
 private fun newId() = Rand.bytes(8).toHex()
 
+/** A pet photo from amend's private storage, scaled down for showing. */
+@Composable
+private fun PetPhoto(repo: AmendRepository, name: String, modifier: Modifier, maxPx: Int = 400) {
+    var bmp by remember(name) { mutableStateOf<ImageBitmap?>(null) }
+    LaunchedEffect(name) {
+        bmp = withContext(Dispatchers.IO) {
+            runCatching {
+                val f = repo.petPhotoFile(name)
+                val bounds = android.graphics.BitmapFactory.Options().apply { inJustDecodeBounds = true }
+                android.graphics.BitmapFactory.decodeFile(f.path, bounds)
+                var sample = 1
+                while (maxOf(bounds.outWidth, bounds.outHeight) / (sample * 2) >= maxPx) sample *= 2
+                android.graphics.BitmapFactory.decodeFile(f.path, android.graphics.BitmapFactory.Options().apply { inSampleSize = sample })?.asImageBitmap()
+            }.getOrNull()
+        }
+    }
+    Box(modifier.background(Leaf.copy(alpha = 0.14f)), contentAlignment = Alignment.Center) {
+        bmp?.let { Image(it, contentDescription = null, contentScale = ContentScale.Crop, modifier = Modifier.fillMaxSize()) }
+    }
+}
+
+/** The animal's picture: its newest photo, or its emoji. */
+@Composable
+private fun PetAvatar(repo: AmendRepository, pet: Pet, size: androidx.compose.ui.unit.Dp) {
+    val first = pet.photos.firstOrNull()
+    if (first != null) PetPhoto(repo, first, Modifier.size(size).clip(CircleShape))
+    else Box(Modifier.size(size).clip(CircleShape).background(Leaf.copy(alpha = 0.14f)), contentAlignment = Alignment.Center) {
+        Text(pet.kind.emoji, fontSize = (size.value / 2.1f).sp)
+    }
+}
+
 /** Animal welfare in the Welfare tab: your animals, what they have, and how to care for them. */
 @Composable
 fun AnimalWelfareCard(repo: AmendRepository) {
@@ -87,10 +131,7 @@ fun AnimalWelfareCard(repo: AmendRepository) {
                             Modifier.width(84.dp).clip(RoundedCornerShape(16.dp)).clickable { haptics.tap(); openId = p.id }.padding(vertical = 4.dp),
                             horizontalAlignment = Alignment.CenterHorizontally,
                         ) {
-                            Box(
-                                Modifier.size(64.dp).clip(CircleShape).background(Leaf.copy(alpha = 0.14f)),
-                                contentAlignment = Alignment.Center,
-                            ) { Text(p.kind.emoji, fontSize = 30.sp) }
+                            PetAvatar(repo, p, 64.dp)
                             androidx.compose.material3.Text(
                                 p.name, style = MaterialTheme.typography.labelLarge, maxLines = 1, overflow = TextOverflow.Ellipsis,
                                 modifier = Modifier.padding(top = 4.dp),
@@ -132,6 +173,21 @@ private fun PetDialog(repo: AmendRepository, pet: Pet, onClose: () -> Unit) {
     var noteEdit by remember { mutableStateOf<CareNote?>(null) }
     var newNote by remember { mutableStateOf(false) }
     var confirmDelete by remember { mutableStateOf(false) }
+    var viewing by remember { mutableStateOf<String?>(null) }
+    var toStory by remember { mutableStateOf<java.io.File?>(null) }
+    var photoError by remember { mutableStateOf<String?>(null) }
+    val scope = rememberCoroutineScope()
+    val pickPhoto = rememberLauncherForActivityResult(ActivityResultContracts.PickVisualMedia()) { uri ->
+        if (uri != null) scope.launch {
+            // resized, and its hidden camera data (location) removed, before it is kept
+            val p = app.amend.messenger.util.MediaPrep.photo(context, uri)
+            photoError = when {
+                p == null -> "Couldn't read that photo"
+                !repo.addPetPhoto(pet.id, p.jpeg) -> "${pet.name} has ${Pet.MAX_PHOTOS} photos already"
+                else -> null
+            }
+        }
+    }
     FullScreenDialog(onDismissRequest = onClose) {
         Column(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background).safeTop()) {
             Row(Modifier.padding(8.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -145,9 +201,7 @@ private fun PetDialog(repo: AmendRepository, pet: Pet, onClose: () -> Unit) {
                 // who they are
                 GlassCard(Modifier.fillMaxWidth()) {
                     Column(Modifier.fillMaxWidth().padding(20.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-                        Box(Modifier.size(96.dp).clip(CircleShape).background(Leaf.copy(alpha = 0.14f)), contentAlignment = Alignment.Center) {
-                            Text(pet.kind.emoji, fontSize = 48.sp)
-                        }
+                        PetAvatar(repo, pet, 96.dp)
                         Spacer(Modifier.height(10.dp))
                         androidx.compose.material3.Text(pet.name, style = MaterialTheme.typography.headlineSmall, textAlign = TextAlign.Center)
                         androidx.compose.material3.Text(
@@ -168,6 +222,32 @@ private fun PetDialog(repo: AmendRepository, pet: Pet, onClose: () -> Unit) {
                             }, shape = RoundedCornerShape(14.dp)) { Text("Share") }
                             OutlinedButton(onClick = { editing = true }, shape = RoundedCornerShape(14.dp)) { Text("Edit") }
                         }
+                    }
+                }
+
+                // photos
+                GlassCard(Modifier.fillMaxWidth()) {
+                    Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                        InfoTitle(
+                            "Photos",
+                            info = "Photos of ${pet.name} stay on this phone. Tap one to share it to your story; it's encrypted for each person you share with.",
+                        )
+                        Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                            if (pet.photos.size < Pet.MAX_PHOTOS) {
+                                Box(
+                                    Modifier.size(84.dp).clip(RoundedCornerShape(16.dp)).border(2.dp, Leaf, RoundedCornerShape(16.dp))
+                                        .clickable { haptics.tap(); pickPhoto.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)) },
+                                    contentAlignment = Alignment.Center,
+                                ) { Text("＋", color = Leaf, fontSize = 26.sp, fontWeight = FontWeight.Bold) }
+                            }
+                            pet.photos.forEach { name ->
+                                PetPhoto(repo, name, Modifier.size(84.dp).clip(RoundedCornerShape(16.dp)).clickable { haptics.tap(); viewing = name })
+                            }
+                        }
+                        if (pet.photos.isEmpty()) {
+                            Text("Add a photo of ${pet.name}.", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        }
+                        photoError?.let { Text(it, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.error) }
                     }
                 }
 
@@ -216,6 +296,33 @@ private fun PetDialog(repo: AmendRepository, pet: Pet, onClose: () -> Unit) {
             }
         }
     }
+    viewing?.let { name ->
+        FullScreenDialog(onDismissRequest = { viewing = null }) {
+            Box(Modifier.fillMaxSize().background(Color.Black)) {
+                PetPhoto(repo, name, Modifier.fillMaxWidth().aspectRatio(0.75f).align(Alignment.Center), maxPx = 1600)
+                Row(Modifier.safeTop().padding(8.dp)) {
+                    TextButton(onClick = { viewing = null }) { Text("✕", fontSize = 20.sp, color = Color.White) }
+                }
+                Row(
+                    Modifier.align(Alignment.BottomCenter).fillMaxWidth().padding(20.dp).padding(bottom = 16.dp),
+                    horizontalArrangement = Arrangement.spacedBy(10.dp, Alignment.CenterHorizontally),
+                ) {
+                    Button(onClick = {
+                        haptics.tap()
+                        // the story composer reads a file it may change: give it a copy
+                        val copy = java.io.File(java.io.File(context.cacheDir, "camera").apply { mkdirs() }, "pet-story-${System.currentTimeMillis()}.jpg")
+                        runCatching { repo.petPhotoFile(name).copyTo(copy, overwrite = true) }.onSuccess { toStory = copy; viewing = null }
+                    }, shape = RoundedCornerShape(16.dp)) { Text("Share to story") }
+                    OutlinedButton(onClick = { repo.removePetPhoto(pet.id, name); viewing = null }, shape = RoundedCornerShape(16.dp)) {
+                        Text("Remove", color = Color.White)
+                    }
+                }
+            }
+        }
+    }
+    toStory?.let { f ->
+        StoryComposer(repo, onClose = { runCatching { f.delete() }; toStory = null }, presetPhoto = f, presetText = pet.name)
+    }
     if (editing) {
         PetEditDialog(pet, onDismiss = { editing = false }, onSave = { repo.savePet(it); editing = false })
     }
@@ -240,7 +347,7 @@ private fun PetDialog(repo: AmendRepository, pet: Pet, onClose: () -> Unit) {
         AlertDialog(
             onDismissRequest = { confirmDelete = false },
             title = { Text("Remove ${pet.name}?") },
-            text = { Text("Their care notes are removed from this phone too.") },
+            text = { Text("Their care notes and photos are removed from this phone too.") },
             confirmButton = {
                 TextButton(onClick = { confirmDelete = false; repo.deletePet(pet.id); onClose() }) {
                     Text("Remove", color = MaterialTheme.colorScheme.error)

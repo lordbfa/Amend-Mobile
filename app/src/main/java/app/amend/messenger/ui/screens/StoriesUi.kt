@@ -3,6 +3,9 @@ package app.amend.messenger.ui.screens
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material.icons.rounded.Palette
+import androidx.compose.material.icons.rounded.SwapVert
+import androidx.compose.material.icons.rounded.TextFields
+import app.amend.messenger.util.StoryText
 import androidx.compose.material.icons.rounded.Delete
 import androidx.compose.material.icons.rounded.PhotoLibrary
 import androidx.compose.material.icons.rounded.PhotoCamera
@@ -179,13 +182,21 @@ fun StoriesTray(repo: AmendRepository) {
     }
 }
 
-/** Make a story: a photo/video from the gallery or camera, or words on a gradient. */
+/**
+ * Make a story: a photo/video from the gallery or camera, or words on a gradient. A photo can
+ * have text written on it (part of the picture) and a caption under it.
+ */
 @Composable
-fun StoryComposer(repo: AmendRepository, onClose: () -> Unit, presetPhoto: File? = null) {
+fun StoryComposer(repo: AmendRepository, onClose: () -> Unit, presetPhoto: File? = null, presetText: String = "") {
     val context = LocalContext.current
     val haptics = rememberHaptics()
     var uri by remember { mutableStateOf<Uri?>(presetPhoto?.let { Uri.fromFile(it) }) }
-    var text by remember { mutableStateOf("") }
+    var text by remember { mutableStateOf(presetText) }
+    // text written on the photo itself
+    var onPhoto by remember { mutableStateOf("") }
+    var writing by remember { mutableStateOf(false) }
+    var place by remember { mutableStateOf(StoryText.Place.BOTTOM) }
+    var look by remember { mutableStateOf(StoryText.Look.LIGHT) }
     var bg by remember { mutableIntStateOf(0) }
     var closeOnly by remember { mutableStateOf(false) }
     var posting by remember { mutableStateOf(false) }
@@ -206,7 +217,35 @@ fun StoryComposer(repo: AmendRepository, onClose: () -> Unit, presetPhoto: File?
     FullScreenDialog(onDismissRequest = onClose) {
         Box(Modifier.fillMaxSize().background(Brush.verticalGradient(STORY_BACKGROUNDS[bg]))) {
             when {
-                preview != null -> Image(preview!!, contentDescription = null, contentScale = ContentScale.Fit, modifier = Modifier.fillMaxSize())
+                preview != null -> Box(Modifier.fillMaxSize()) {
+                    Image(preview!!, contentDescription = null, contentScale = ContentScale.Fit, modifier = Modifier.fillMaxSize())
+                    if (writing || onPhoto.isNotBlank()) {
+                        val align = when (place) {
+                            StoryText.Place.TOP -> Alignment.TopCenter
+                            StoryText.Place.MIDDLE -> Alignment.Center
+                            StoryText.Place.BOTTOM -> Alignment.BottomCenter
+                        }
+                        val shown = Modifier.align(align).padding(horizontal = 28.dp, vertical = 120.dp)
+                            .clip(RoundedCornerShape(14.dp)).background(Color(look.band))
+                        if (writing) {
+                            TextField(
+                                onPhoto, { onPhoto = it.take(StoryText.MAX_CHARS) }, shown,
+                                placeholder = { Text("Write on the photo…", color = Color(look.text).copy(alpha = 0.7f)) },
+                                textStyle = MaterialTheme.typography.titleLarge.copy(color = Color(look.text), textAlign = TextAlign.Center, fontWeight = androidx.compose.ui.text.font.FontWeight.Bold),
+                                colors = TextFieldDefaults.colors(
+                                    focusedContainerColor = Color.Transparent, unfocusedContainerColor = Color.Transparent,
+                                    focusedIndicatorColor = Color.Transparent, unfocusedIndicatorColor = Color.Transparent, cursorColor = Color(look.text),
+                                ),
+                            )
+                        } else {
+                            androidx.compose.material3.Text(
+                                onPhoto, shown.clickable { writing = true }.padding(horizontal = 14.dp, vertical = 8.dp),
+                                color = Color(look.text), style = MaterialTheme.typography.titleLarge, textAlign = TextAlign.Center,
+                                fontWeight = androidx.compose.ui.text.font.FontWeight.Bold,
+                            )
+                        }
+                    }
+                }
                 isVideo -> Text("Video ready", color = Color.White, fontSize = 22.sp, modifier = Modifier.align(Alignment.Center))
                 else -> TextField(
                     text, { text = it.take(Story.MAX_TEXT) },
@@ -225,11 +264,22 @@ fun StoryComposer(repo: AmendRepository, onClose: () -> Unit, presetPhoto: File?
                 if (uri == null) {
                     OverlayIconButton(Icons.Rounded.Palette, "Change colour", { haptics.tick(); bg = (bg + 1) % STORY_BACKGROUNDS.size })
                 } else {
-                    OverlayIconButton(Icons.Rounded.Delete, "Remove photo or video", { uri = null })
+                    if (!isVideo) {
+                        OverlayIconButton(Icons.Rounded.TextFields, "Write on the photo", { haptics.tick(); writing = !writing })
+                        if (writing || onPhoto.isNotBlank()) {
+                            OverlayIconButton(Icons.Rounded.SwapVert, "Move the text", {
+                                haptics.tick(); place = StoryText.Place.entries[(place.ordinal + 1) % StoryText.Place.entries.size]
+                            })
+                            OverlayIconButton(Icons.Rounded.Palette, "Text colour", {
+                                haptics.tick(); look = StoryText.Look.entries[(look.ordinal + 1) % StoryText.Look.entries.size]
+                            })
+                        }
+                    }
+                    OverlayIconButton(Icons.Rounded.Delete, "Remove photo or video", { uri = null; onPhoto = ""; writing = false })
                 }
             }
             Column(Modifier.align(Alignment.BottomCenter).fillMaxWidth().safeBottomAndIme().padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                if (uri != null && !isVideo) {
+                if (uri != null && !writing) {
                     OutlinedTextField(
                         text, { text = it.take(Story.MAX_TEXT) }, Modifier.fillMaxWidth(),
                         placeholder = { Text("Add a caption…", color = Color.White.copy(alpha = 0.7f)) },
@@ -272,12 +322,13 @@ fun StoryComposer(repo: AmendRepository, onClose: () -> Unit, presetPhoto: File?
                                                 val v = app.amend.messenger.util.MediaPrep.video(context, u) { error = it }
                                                 if (v == null) -1 else {
                                                     val bytes = v.file.readBytes(); v.file.delete()
-                                                    repo.postStory(bytes, MediaKind.CLIP, v.mime, v.width, v.height, v.durationMs, closeFriendsOnly = closeOnly)
+                                                    repo.postStory(bytes, MediaKind.CLIP, v.mime, v.width, v.height, v.durationMs, text = text, closeFriendsOnly = closeOnly)
                                                 }
                                             }
                                             else -> {
                                                 val p = app.amend.messenger.util.MediaPrep.photo(context, u) ?: return@runCatching -1
-                                                repo.postStory(p.jpeg, MediaKind.PHOTO, "image/jpeg", p.width, p.height, text = text, closeFriendsOnly = closeOnly)
+                                                val jpeg = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.Default) { StoryText.burn(p.jpeg, onPhoto, place, look) }
+                                                repo.postStory(jpeg, MediaKind.PHOTO, "image/jpeg", p.width, p.height, text = text, closeFriendsOnly = closeOnly)
                                             }
                                         }
                                     }.getOrElse { -2 }

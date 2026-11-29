@@ -896,5 +896,16 @@
 "Memeriksa…",
 "Cek Tor berhasil: Tor Project melihat exit Tor ({0}), bukan alamatmu.",
 "Cek Tor gagal: permintaan tidak keluar lewat Tor.",
-"SOS tidak pernah menunggu Tor: jika Tor belum siap, SOS dikirim langsung."
+"SOS tidak pernah menunggu Tor: jika Tor belum siap, SOS dikirim langsung.",
+"Catatan perawatan dan fotonya juga dihapus dari ponsel ini.",
+"Foto",
+"Foto {0} tetap di ponsel ini. Ketuk salah satu untuk membagikannya ke cerita Anda; foto dienkripsi untuk setiap orang yang Anda bagikan.",
+"Tambahkan foto {0}.",
+"Foto itu tidak bisa dibaca",
+"{0} sudah punya {1} foto",
+"Bagikan ke cerita",
+"Tulis di foto…",
+"Tulis di foto",
+"Pindahkan teks",
+"Warna teks"
 ]

@@ -896,5 +896,16 @@
 "Vérification…",
 "Vérification réussie : le Tor Project voit une sortie Tor ({0}), pas votre adresse.",
 "Vérification échouée : la requête n'est pas sortie par Tor.",
-"Le SOS n'attend jamais Tor : si Tor n'est pas prêt, le SOS part directement."
+"Le SOS n'attend jamais Tor : si Tor n'est pas prêt, le SOS part directement.",
+"Ses notes de soin et ses photos sont aussi supprimées de ce téléphone.",
+"Photos",
+"Les photos de {0} restent sur ce téléphone. Touchez-en une pour la partager dans votre story ; elle est chiffrée pour chaque personne avec qui vous la partagez.",
+"Ajoutez une photo de {0}.",
+"Impossible de lire cette photo",
+"{0} a déjà {1} photos",
+"Partager dans la story",
+"Écrire sur la photo…",
+"Écrire sur la photo",
+"Déplacer le texte",
+"Couleur du texte"
 ]

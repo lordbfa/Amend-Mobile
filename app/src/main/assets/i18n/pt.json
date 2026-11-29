@@ -896,5 +896,16 @@
 "Verificando…",
 "Verificação aprovada: o Tor Project vê uma saída Tor ({0}), não o seu endereço.",
 "Verificação falhou: a solicitação não saiu pelo Tor.",
-"O SOS nunca espera pelo Tor: se o Tor não estiver pronto, o SOS sai diretamente."
+"O SOS nunca espera pelo Tor: se o Tor não estiver pronto, o SOS sai diretamente.",
+"As notas de cuidado e as fotos também são removidas deste telefone.",
+"Fotos",
+"As fotos de {0} ficam neste telefone. Toque numa para partilhá-la na sua história; é cifrada para cada pessoa com quem partilha.",
+"Adicione uma foto de {0}.",
+"Não foi possível ler essa foto",
+"{0} já tem {1} fotos",
+"Partilhar na história",
+"Escreva na foto…",
+"Escrever na foto",
+"Mover o texto",
+"Cor do texto"
 ]
