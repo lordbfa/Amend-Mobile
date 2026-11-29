@@ -896,5 +896,16 @@
 "Tarkistetaan…",
 "Tor-tarkistus onnistui: Tor Project näkee Tor-poistumissolmun ({0}), ei osoitettasi.",
 "Tor-tarkistus epäonnistui: pyyntö ei tullut Torin kautta.",
-"SOS ei koskaan odota Toria: jos Tor ei ole valmis, SOS lähtee suoraan."
+"SOS ei koskaan odota Toria: jos Tor ei ole valmis, SOS lähtee suoraan.",
+"Myös hoitomuistiinpanot ja kuvat poistetaan tästä puhelimesta.",
+"Kuvat",
+"Kuvat lemmikistä {0} pysyvät tässä puhelimessa. Napauta kuvaa jakaaksesi sen tarinaasi; se salataan jokaiselle vastaanottajalle erikseen.",
+"Lisää kuva lemmikistä {0}.",
+"Kuvaa ei voitu lukea",
+"Lemmikillä {0} on jo {1} kuvaa",
+"Jaa tarinaan",
+"Kirjoita kuvaan…",
+"Kirjoita kuvaan",
+"Siirrä tekstiä",
+"Tekstin väri"
 ]

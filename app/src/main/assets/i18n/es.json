@@ -896,5 +896,16 @@
 "Comprobando…",
 "Comprobación superada: el Tor Project ve una salida de Tor ({0}), no tu dirección.",
 "Comprobación fallida: la solicitud no salió por Tor.",
-"El SOS nunca espera a Tor: si Tor no está listo, el SOS sale directamente."
+"El SOS nunca espera a Tor: si Tor no está listo, el SOS sale directamente.",
+"Sus notas de cuidado y fotos también se borran de este teléfono.",
+"Fotos",
+"Las fotos de {0} se quedan en este teléfono. Toca una para compartirla en tu historia; se cifra para cada persona con quien la compartes.",
+"Añade una foto de {0}.",
+"No se pudo leer esa foto",
+"{0} ya tiene {1} fotos",
+"Compartir en la historia",
+"Escribe sobre la foto…",
+"Escribir sobre la foto",
+"Mover el texto",
+"Color del texto"
 ]
