@@ -21,6 +21,8 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.lifecycleScope
 import app.amend.messenger.ui.AmendRoot
+import app.amend.messenger.ui.tr
+import app.amend.messenger.util.CrashLog
 import app.amend.messenger.ui.screens.LockScreen
 import app.amend.messenger.ui.theme.AmendTheme
 import app.amend.messenger.util.AppLock
@@ -67,7 +69,7 @@ class MainActivity : ComponentActivity() {
 
     private fun closeCrashReport() {
         crashReport = null
-        app.amend.messenger.util.CrashLog.clear(this)
+        CrashLog.clear(this)
     }
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -80,7 +82,7 @@ class MainActivity : ComponentActivity() {
         useHighestRefreshRate()
         handleIntent(intent)
         val app = application as AmendApp
-        crashReport = app.amend.messenger.util.CrashLog.read(this)
+        crashReport = CrashLog.read(this)
         setContent {
             val repo by app.repository.collectAsStateWithLifecycle()
             val eco = repo?.eco?.collectAsStateWithLifecycle()
@@ -96,8 +98,8 @@ class MainActivity : ComponentActivity() {
                     crashReport?.let { report ->
                         androidx.compose.material3.AlertDialog(
                             onDismissRequest = { closeCrashReport() },
-                            title = { androidx.compose.material3.Text(app.amend.messenger.ui.tr("amend closed unexpectedly")) },
-                            text = { androidx.compose.material3.Text(app.amend.messenger.ui.tr("Please share the error details with the amend team so we can fix it. They contain no messages or keys.")) },
+                            title = { androidx.compose.material3.Text(tr("amend closed unexpectedly")) },
+                            text = { androidx.compose.material3.Text(tr("Please share the error details with the amend team so we can fix it. They contain no messages or keys.")) },
                             confirmButton = {
                                 androidx.compose.material3.TextButton(onClick = {
                                     closeCrashReport()
@@ -109,10 +111,10 @@ class MainActivity : ComponentActivity() {
                                             putExtra(Intent.EXTRA_TEXT, report)
                                         }, null))
                                     }
-                                }) { androidx.compose.material3.Text(app.amend.messenger.ui.tr("Share")) }
+                                }) { androidx.compose.material3.Text(tr("Share")) }
                             },
                             dismissButton = {
-                                androidx.compose.material3.TextButton(onClick = { closeCrashReport() }) { androidx.compose.material3.Text(app.amend.messenger.ui.tr("Not now")) }
+                                androidx.compose.material3.TextButton(onClick = { closeCrashReport() }) { androidx.compose.material3.Text(tr("Not now")) }
                             },
                         )
                     }
@@ -249,7 +251,7 @@ class MainActivity : ComponentActivity() {
         if (!AppLock.locked.value || AppLock.authInProgress) return
         if (!AppLock.deviceSecure(this)) { AppLock.setEnabled(this, false); return }
         AppLock.authInProgress = true
-        val title = app.amend.messenger.ui.tr("Unlock amend")
+        val title = tr("Unlock amend")
         if (Build.VERSION.SDK_INT >= 28) {
             val builder = android.hardware.biometrics.BiometricPrompt.Builder(this).setTitle(title)
             if (Build.VERSION.SDK_INT >= 30) {
