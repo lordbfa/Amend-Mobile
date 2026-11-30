@@ -505,7 +505,7 @@ fun ChatScreen(repo: AmendRepository, peer: String, onBack: () -> Unit, onOpenCh
                         haptics.success()
                         particles.burst(sendButtonPos, ParticleKind.LEAVES, 18, 0.8f)
                         if (!accepted) { repo.accept(peer); accepted = true }
-                        scope.launch { repo.sendText(peer, text, reply) }
+                        scope.launch { try { repo.sendText(peer, text, reply) } catch (e: kotlinx.coroutines.CancellationException) { throw e } catch (e: Throwable) { } }
                     },
                 contentAlignment = Alignment.Center,
             ) {

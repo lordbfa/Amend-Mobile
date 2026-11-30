@@ -15,6 +15,7 @@ import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.runtime.mutableStateOf
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -61,6 +62,14 @@ class MainActivity : ComponentActivity() {
     /** A video call with the friend's picture on screen: leaving amend shrinks it into a floating window. */
     private var pipEligible = false
 
+    /** Details of the last time amend closed because of an error, offered for sharing once. */
+    private var crashReport by mutableStateOf<String?>(null)
+
+    private fun closeCrashReport() {
+        crashReport = null
+        app.amend.messenger.util.CrashLog.clear(this)
+    }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
@@ -71,6 +80,7 @@ class MainActivity : ComponentActivity() {
         useHighestRefreshRate()
         handleIntent(intent)
         val app = application as AmendApp
+        crashReport = app.amend.messenger.util.CrashLog.read(this)
         setContent {
             val repo by app.repository.collectAsStateWithLifecycle()
             val eco = repo?.eco?.collectAsStateWithLifecycle()
@@ -82,6 +92,29 @@ class MainActivity : ComponentActivity() {
                     // an incoming or ongoing call can still be answered and ended while locked
                     if (locked && !call.active) {
                         LockScreen(onUnlock = ::requestUnlock, onLeave = { moveTaskToBack(true) })
+                    }
+                    crashReport?.let { report ->
+                        androidx.compose.material3.AlertDialog(
+                            onDismissRequest = { closeCrashReport() },
+                            title = { androidx.compose.material3.Text(app.amend.messenger.ui.tr("amend closed unexpectedly")) },
+                            text = { androidx.compose.material3.Text(app.amend.messenger.ui.tr("Please share the error details with the amend team so we can fix it. They contain no messages or keys.")) },
+                            confirmButton = {
+                                androidx.compose.material3.TextButton(onClick = {
+                                    closeCrashReport()
+                                    runCatching {
+                                        startActivity(Intent.createChooser(Intent(Intent.ACTION_SEND).apply {
+                                            type = "text/plain"
+                                            putExtra(Intent.EXTRA_EMAIL, arrayOf("lordbfa@getamend.app"))
+                                            putExtra(Intent.EXTRA_SUBJECT, "amend error report")
+                                            putExtra(Intent.EXTRA_TEXT, report)
+                                        }, null))
+                                    }
+                                }) { androidx.compose.material3.Text(app.amend.messenger.ui.tr("Share")) }
+                            },
+                            dismissButton = {
+                                androidx.compose.material3.TextButton(onClick = { closeCrashReport() }) { androidx.compose.material3.Text(app.amend.messenger.ui.tr("Not now")) }
+                            },
+                        )
                     }
                 }
             }

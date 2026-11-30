@@ -42,6 +42,7 @@ class AmendApp : Application() {
     override fun onCreate() {
         super.onCreate()
         instance = this
+        app.amend.messenger.util.CrashLog.install(this)
         nativeCrypto = NativeSecp.install()
         keyStore = SecureKeyStore(this)
         app.amend.messenger.ui.I18n.init(this)

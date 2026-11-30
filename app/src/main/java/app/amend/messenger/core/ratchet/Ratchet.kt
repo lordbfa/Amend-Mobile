@@ -282,9 +282,10 @@ class Ratchet(private val me: String, val store: RatchetStore, private val now: 
                     listOf(listOf("p", npub), listOf("device", device.toString()), listOf("from", store.deviceId.toString()), listOf("type", type)),
                     createdAt = inner.createdAt,
                 )
-            } catch (e: Exception) {
-                // a broken bundle or session for one phone must not stop the others
-                store.deleteSession(address)
+            } catch (e: Throwable) {
+                // a broken bundle or session for one phone must not stop the others (Throwable:
+                // an error from the native library must not close amend either)
+                runCatching { store.deleteSession(address) }
             }
         }
         store.commit()
@@ -364,7 +365,7 @@ class Ratchet(private val me: String, val store: RatchetStore, private val now: 
             Opened.Message(inner, changed)
         } catch (e: DuplicateMessageException) {
             Opened.Ignore
-        } catch (e: Exception) {
+        } catch (e: Throwable) {
             Opened.Failed(e.javaClass.simpleName + ": " + e.message)
         }
     }

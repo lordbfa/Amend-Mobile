@@ -24,3 +24,11 @@
 -keep class org.torproject.jni.** { *; }
 -keep class net.freehaven.tor.control.** { *; }
 -dontwarn net.freehaven.tor.control.**
+
+# libsignal (Signal Protocol): its native library finds Java classes, constructors and methods
+# by name (stores, records, exceptions it throws). R8 must not rename or remove any of them.
+-keep class org.signal.libsignal.** { *; }
+-keep interface org.signal.libsignal.** { *; }
+-dontwarn org.signal.libsignal.**
+# our stores, called by libsignal's native code through its store interfaces
+-keep class app.amend.messenger.core.ratchet.** { *; }

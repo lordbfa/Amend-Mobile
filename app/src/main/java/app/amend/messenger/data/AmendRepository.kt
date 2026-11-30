@@ -1128,10 +1128,13 @@ class AmendRepository(
         )
         upsertMessage(local, countUnread = false)
         accept(peer)
-        if (type != MessageType.NOTICE) recordMessageStats(received = false)
+        // nothing in here may close amend: at worst the message shows as not sent
+        if (type != MessageType.NOTICE) runCatching { recordMessageStats(received = false) }
         val accepted = try {
             publishRumor(peer, rumor, expiresAt.takeIf { it > 0 })
-        } catch (e: Exception) {
+        } catch (e: kotlinx.coroutines.CancellationException) {
+            throw e
+        } catch (e: Throwable) {
             0
         }
         // offline with the mesh on: it's travelling phone to phone, not failed
@@ -1141,7 +1144,7 @@ class AmendRepository(
                 val conv = all[peer] ?: return@update all
                 all + (peer to conv.copy(messages = conv.messages.map { if (it.id == final.id) final.copy(status = it.status.advance(final.status)) else it }))
             }
-            store.saveChat(peer, _conversations.value[peer]!!.messages)
+            _conversations.value[peer]?.let { conv -> runCatching { store.saveChat(peer, conv.messages) } }
         }
         _events.tryEmit(AmendEvent.MessageSent(peer, accepted))
         return final

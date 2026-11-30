@@ -216,7 +216,8 @@ class Relay(
         }
 
         override fun onMessage(webSocket: WebSocket, text: String) {
-            if (webSocket === socket) handleText(text)
+            // whatever a relay sends, it must never close amend
+            if (webSocket === socket) runCatching { handleText(text) }
         }
 
         override fun onClosed(webSocket: WebSocket, code: Int, reason: String) {
