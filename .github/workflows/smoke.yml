@@ -1,0 +1,73 @@
+name: Smoke test on emulators
+
+# Temporary: runs the real release build on emulators and prints any crash.
+on:
+  push:
+    branches: [ "smoke" ]
+
+permissions:
+  contents: read
+
+jobs:
+  smoke:
+    runs-on: ubuntu-latest
+    timeout-minutes: 75
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - name: low-end (32-bit, Android 9, 1 GB RAM)
+            api: 28
+            arch: x86
+            ram: 1024
+          - name: high-end (64-bit, Android 14, 4 GB RAM)
+            api: 34
+            arch: x86_64
+            ram: 4096
+    name: ${{ matrix.name }}
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: gradle/actions/setup-gradle@8da46b539cd8fe6ab27ca75128919a18d757604c # v6.4.1
+      - name: Build release APK (R8, as on Play)
+        run: ./gradlew :app:assembleRelease -Pamend.unsigned=true --stacktrace 2>&1 | tail -15
+      - name: Sign with a throwaway key for the emulator
+        run: |
+          apk=$(ls app/build/outputs/apk/release/*.apk | head -1); echo "$apk"
+          bt=$(ls -d $ANDROID_HOME/build-tools/* | sort -V | tail -1)
+          keytool -genkeypair -keystore t.jks -storepass android -keypass android -alias t -keyalg RSA -keysize 2048 -validity 1 -dname CN=t
+          $bt/zipalign -f -p 4 "$apk" aligned.apk
+          $bt/apksigner sign --ks t.jks --ks-pass pass:android --out smoke.apk aligned.apk
+          ls -la smoke.apk
+          ls app/build/outputs/mapping/release/ || true
+      - name: Enable KVM
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules && sudo udevadm trigger --name-match=kvm
+      - name: Run on the emulator
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: ${{ matrix.api }}
+          arch: ${{ matrix.arch }}
+          target: google_apis
+          ram-size: ${{ matrix.ram }}M
+          disable-animations: true
+          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none
+          script: bash .github/smoke.sh
+      - name: Crash report
+        if: always()
+        run: |
+          bt=$(ls -d $ANDROID_HOME/build-tools/* | sort -V | tail -1)
+          RT=$(ls $ANDROID_HOME/cmdline-tools/*/bin/retrace 2>/dev/null | head -1)
+          if [ -s crash.txt ]; then
+            echo "===== RAW =====" ; cat crash.txt
+            if [ -n "$RT" ]; then echo "===== RETRACED =====" ; $RT app/build/outputs/mapping/release/mapping.txt crash.txt || true; fi
+          else
+            echo "no crash file"
+          fi
+          echo "===== SUMMARY =====" ; cat summary.txt 2>/dev/null || true
