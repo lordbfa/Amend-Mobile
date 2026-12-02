@@ -46,6 +46,8 @@ import app.amend.messenger.ui.screens.WalkingReportsScreen
 import app.amend.messenger.ui.screens.EcoMapScreen
 import app.amend.messenger.ui.screens.SettingsScreen
 import app.amend.messenger.ui.screens.SETTINGS_ROUTE
+import app.amend.messenger.ui.screens.SOS_ROUTE
+import app.amend.messenger.ui.screens.SosMapScreen
 import app.amend.messenger.ui.screens.ECO_MAP_ROUTE
 import app.amend.messenger.ui.screens.GROVE_ROUTE
 import app.amend.messenger.ui.screens.GroveScreen
@@ -115,7 +117,7 @@ private fun MainNavigation(app: AmendApp, repo: AmendRepository, pendingPeer: Mu
         AppVisibility.openPeer = (stack.lastOrNull() as? Route.Chat)?.peer
     }
 
-    SwipeNavHost(nav, swipeEnabled = { route -> route is Route.Chat && route.peer != ECO_MAP_ROUTE && route.peer != ECO_MAP_PLANT_ROUTE }) { route ->
+    SwipeNavHost(nav, swipeEnabled = { route -> route is Route.Chat && route.peer != ECO_MAP_ROUTE && route.peer != ECO_MAP_PLANT_ROUTE && route.peer != SOS_ROUTE }) { route ->
         when (route) {
             Route.Home -> HomeScreen(
                 app = app,
@@ -124,6 +126,8 @@ private fun MainNavigation(app: AmendApp, repo: AmendRepository, pendingPeer: Mu
             )
             is Route.Chat -> if (route.peer.startsWith(SETTINGS_ROUTE)) {
                 SettingsScreen(app, repo, route.peer, open = { nav.push(Route.Chat(it)) }, onBack = { nav.pop() })
+            } else if (route.peer == SOS_ROUTE) {
+                SosMapScreen(repo, onBack = { nav.pop() }, openSettings = { nav.push(Route.Chat("$SETTINGS_ROUTE:safety")) })
             } else if (route.peer == GROVE_ROUTE) {
                 GroveScreen(repo, onBack = { nav.pop() }, openChat = { key -> nav.push(Route.Chat(key)) })
             } else if (route.peer == StepTracker.REPORTS_PEER) {

@@ -425,7 +425,7 @@ private fun ChatsTab(repo: AmendRepository, openChat: (String) -> Unit, onScan: 
     if (showInstant) InstantCameraScreen(repo, presetRecipients = emptyList(), onClose = { showInstant = false })
 
     LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(bottom = 96.dp)) {
-        item { ChatsHeader(repo, profiles[repo.me], eco.forest.currentProgress, eco.trees.size, onScan, onGrove = { openChat(GROVE_ROUTE) }, onInstant = { showInstant = true }) }
+        item { ChatsHeader(repo, profiles[repo.me], eco.forest.currentProgress, eco.trees.size, onScan, onGrove = { openChat(GROVE_ROUTE) }, onSos = { openChat(SOS_ROUTE) }, onInstant = { showInstant = true }) }
         item { EcosiaSearchBar() }
         item { StoriesTray(repo) }
         // Friends who need help right now — always on top
@@ -455,7 +455,7 @@ private fun SectionLabel(text: String) {
 }
 
 @Composable
-private fun ChatsHeader(repo: AmendRepository, me: Profile?, progress: Float, trees: Int, onScan: () -> Unit, onGrove: () -> Unit = {}, onInstant: () -> Unit = {}) {
+private fun ChatsHeader(repo: AmendRepository, me: Profile?, progress: Float, trees: Int, onScan: () -> Unit, onGrove: () -> Unit = {}, onSos: () -> Unit = {}, onInstant: () -> Unit = {}) {
     val growing = remember(trees) { repo.growingSpecies() }
     val hour = rememberHourOfDay()
     val sway by rememberSway()
@@ -512,12 +512,12 @@ private fun ChatsHeader(repo: AmendRepository, me: Profile?, progress: Float, tr
             drawTree(growing, progress.coerceAtLeast(0.12f), 7 + trees, Offset(size.width * 0.78f, ground - 34f), size.height * 0.95f, sway, night = night, autumn = mood.autumn, snow = mood.snow)
             if (mood.hasPrecip) drawPrecip(mood.rain, mood.snow, precipPhase, efficiency)
         }
-        // SOS (tap 4×) and QR scanner, top-right
+        // SOS (opens the SOS map) and QR scanner, top-right
         Row(
             Modifier.align(Alignment.TopEnd).statusBarsPadding().padding(10.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            SosButton()
+            SosButton(onOpen = onSos)
             Spacer(Modifier.width(8.dp))
             IconButton(
                 onClick = { haptics.tap(); onInstant() },

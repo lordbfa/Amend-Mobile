@@ -317,39 +317,17 @@ private fun SosBar(s: SosState.Active, onExpand: () -> Unit) {
     }
 }
 
-/** Red SOS button: tap 4 times quickly to start an SOS. Shows progress dots. */
+/** Red SOS pill on the home screen: opens the SOS map, where the big button starts an SOS. */
 @Composable
-fun SosButton(modifier: Modifier = Modifier) {
-    val context = LocalContext.current
+fun SosButton(modifier: Modifier = Modifier, onOpen: () -> Unit) {
     val haptics = rememberHaptics()
-    val pattern = remember { PressPattern(presses = 4, windowMs = 3_000) }
-    var taps by remember { mutableIntStateOf(0) }
-    LaunchedEffect(taps) { if (taps > 0) { delay(3_000); taps = 0 } }
     Row(
         modifier.clip(RoundedCornerShape(50)).background(SosRed)
-            .clickable {
-                haptics.heavy()
-                if (pattern.press()) {
-                    taps = 0
-                    SosManager.trigger(context)
-                } else {
-                    taps = pattern.count()
-                }
-            }
+            .clickable { haptics.heavy(); onOpen() }
             .padding(horizontal = 12.dp, vertical = 8.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Text("SOS", color = Color.White, fontWeight = FontWeight.Bold, style = MaterialTheme.typography.labelLarge)
-        AnimatedVisibility(taps > 0) {
-            Row(Modifier.padding(start = 6.dp)) {
-                repeat(4) { i ->
-                    Box(
-                        Modifier.padding(horizontal = 1.5.dp).size(6.dp).clip(CircleShape)
-                            .background(if (i < taps) Color.White else Color(0x55FFFFFF))
-                    )
-                }
-            }
-        }
     }
 }
 

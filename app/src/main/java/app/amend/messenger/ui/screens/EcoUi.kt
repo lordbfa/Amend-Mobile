@@ -32,6 +32,13 @@ import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material.icons.rounded.LocationOn
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.spring
+import androidx.compose.foundation.layout.offset
+import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -107,6 +114,8 @@ import org.osmdroid.util.GeoPoint
 import org.osmdroid.views.CustomZoomButtonsController
 import org.osmdroid.views.MapView
 import org.osmdroid.views.overlay.Marker
+import org.osmdroid.events.MapEventsReceiver
+import org.osmdroid.views.overlay.MapEventsOverlay
 import java.io.ByteArrayOutputStream
 import java.io.File
 import java.time.Instant
@@ -415,7 +424,12 @@ fun EcoMapScreen(repo: AmendRepository, startPlanting: Boolean, onBack: () -> Un
     val reports by EcoMap.reports.collectAsStateWithLifecycle()
     var filter by remember { mutableStateOf(MapFilter.ALL) }
     var selected by remember { mutableStateOf<String?>(null) }
-    var reporting by remember { mutableStateOf(if (startPlanting) EcoCategory.PLANTED else null) }
+    var reporting by remember { mutableStateOf<EcoCategory?>(null) }
+    // Before a report: the user puts a pin on the exact spot (move the map or tap the place)
+    var picking by remember { mutableStateOf(if (startPlanting) EcoCategory.PLANTED else null) }
+    var picked by remember { mutableStateOf<Pair<Double, Double>?>(null) }
+    val pickingNow = remember { booleanArrayOf(false) }
+    pickingNow[0] = picking != null
     val here = remember { SosManager.lastKnownLocation(context) }
     val mapRef = remember { arrayOfNulls<MapView>(1) }
     val markers = remember { mutableMapOf<String, Marker>() }
@@ -424,7 +438,7 @@ fun EcoMapScreen(repo: AmendRepository, startPlanting: Boolean, onBack: () -> Un
         if (here == null) locationLauncher.launch(arrayOf(Manifest.permission.ACCESS_FINE_LOCATION, Manifest.permission.ACCESS_COARSE_LOCATION))
         else EcoMap.loadAround(here.lat, here.lon)
     }
-    BackHandler { if (selected != null) selected = null else onBack() }
+    BackHandler { if (picking != null) picking = null else if (selected != null) selected = null else onBack() }
 
     val visible = remember(reports, filter) {
         reports.values.filter {
@@ -448,6 +462,15 @@ fun EcoMapScreen(repo: AmendRepository, startPlanting: Boolean, onBack: () -> Un
                     isTilesScaledToDpi = true
                     controller.setZoom(if (here != null) 14.0 else 4.0)
                     controller.setCenter(here?.let { GeoPoint(it.lat, it.lon) } ?: GeoPoint(23.7, 90.4))
+                    // while placing the pin, a tap moves the map so the pin sits on the tapped spot
+                    overlays.add(0, MapEventsOverlay(object : MapEventsReceiver {
+                        override fun singleTapConfirmedHelper(p: GeoPoint): Boolean {
+                            if (!pickingNow[0]) return false
+                            controller.animateTo(p)
+                            return true
+                        }
+                        override fun longPressHelper(p: GeoPoint): Boolean = false
+                    }))
                     mapRef[0] = this
                 }
             },
@@ -465,6 +488,7 @@ fun EcoMapScreen(repo: AmendRepository, startPlanting: Boolean, onBack: () -> Un
                     }
                     m.position = GeoPoint(r.lat, r.lon)
                     m.icon = markerIcon(context, r.category, r.cleaned)
+                    m.alpha = if (picking != null) 0.45f else 1f
                 }
                 map.invalidate()
             },
@@ -491,7 +515,7 @@ fun EcoMapScreen(repo: AmendRepository, startPlanting: Boolean, onBack: () -> Un
             modifier = Modifier.align(Alignment.BottomStart).navigationBarsPadding().background(Color(0xCCFFFFFF)).padding(horizontal = 4.dp, vertical = 1.dp),
         )
         // my location + report buttons
-        Column(Modifier.align(Alignment.BottomEnd).navigationBarsPadding().padding(16.dp), horizontalAlignment = Alignment.End, verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        if (picking == null) Column(Modifier.align(Alignment.BottomEnd).navigationBarsPadding().padding(16.dp), horizontalAlignment = Alignment.End, verticalArrangement = Arrangement.spacedBy(12.dp)) {
             IconButton(
                 onClick = { SosManager.lastKnownLocation(context)?.let { mapRef[0]?.controller?.animateTo(GeoPoint(it.lat, it.lon)) } },
                 modifier = Modifier.size(48.dp).clip(CircleShape).background(MaterialTheme.colorScheme.surface),
@@ -502,7 +526,7 @@ fun EcoMapScreen(repo: AmendRepository, startPlanting: Boolean, onBack: () -> Un
                         // eco map posts are public (photo + place): not for under-18s
                         if (app.amend.messenger.util.AgeCheck.shielded) {
                             android.widget.Toast.makeText(context, "Posting on the public map is off while the stranger shield (under 18) is on", android.widget.Toast.LENGTH_LONG).show()
-                        } else reporting = EcoCategory.TRASH
+                        } else { selected = null; picking = EcoCategory.TRASH }
                     }.padding(horizontal = 18.dp, vertical = 14.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
@@ -510,6 +534,21 @@ fun EcoMapScreen(repo: AmendRepository, startPlanting: Boolean, onBack: () -> Un
                 Spacer(Modifier.width(6.dp))
                 Text("Report", color = Color.White, fontWeight = FontWeight.Bold)
             }
+        }
+
+        picking?.let { cat ->
+            PinPicker(
+                onMyLocation = { SosManager.lastKnownLocation(context)?.let { mapRef[0]?.controller?.animateTo(GeoPoint(it.lat, it.lon), 18.0, 500L) } },
+                onCancel = { picking = null },
+                onUse = {
+                    val c = mapRef[0]?.mapCenter
+                    if (c != null) {
+                        picked = c.latitude to c.longitude
+                        picking = null
+                        reporting = cat
+                    }
+                },
+            )
         }
 
         // selected report
@@ -522,9 +561,52 @@ fun EcoMapScreen(repo: AmendRepository, startPlanting: Boolean, onBack: () -> Un
     reporting?.let { start ->
         NewReportDialog(
             repo = repo, initial = start,
-            center = { mapRef[0]?.mapCenter?.let { it.latitude to it.longitude } ?: here?.let { it.lat to it.lon } },
-            onDone = { reporting = null },
+            center = { picked },
+            onDone = { reporting = null; picked = null },
         )
+    }
+}
+
+/**
+ * Placing a report: a pin stands in the middle of the map. Move the map, or tap the spot, until
+ * the pin's tip is on the exact place, then confirm.
+ */
+@Composable
+private fun BoxScope.PinPicker(onMyLocation: () -> Unit, onCancel: () -> Unit, onUse: () -> Unit) {
+    val haptics = rememberHaptics()
+    val drop = remember { Animatable(-40f) }
+    LaunchedEffect(Unit) { drop.animateTo(0f, spring(dampingRatio = 0.45f, stiffness = 500f)) }
+    // shadow under the tip, then the pin itself with its tip exactly on the map's centre
+    Box(Modifier.align(Alignment.Center).size(width = 18.dp, height = 7.dp).clip(CircleShape).background(Color(0x55000000)))
+    Icon(
+        Icons.Rounded.LocationOn, contentDescription = null, tint = Color(0xFFE53935),
+        modifier = Modifier.align(Alignment.Center).offset(y = (-22).dp + drop.value.dp).size(48.dp),
+    )
+    Text(
+        "Move the map or tap the exact spot. The pin marks where it is.",
+        textAlign = TextAlign.Center, style = MaterialTheme.typography.bodyMedium,
+        modifier = Modifier.align(Alignment.TopCenter).statusBarsPadding().padding(top = 70.dp, start = 16.dp, end = 16.dp)
+            .clip(RoundedCornerShape(16.dp)).background(MaterialTheme.colorScheme.surface).padding(12.dp),
+    )
+    Column(
+        Modifier.align(Alignment.BottomCenter).fillMaxWidth().navigationBarsPadding().padding(16.dp),
+        horizontalAlignment = Alignment.End, verticalArrangement = Arrangement.spacedBy(12.dp),
+    ) {
+        IconButton(
+            onClick = { haptics.tap(); onMyLocation() },
+            modifier = Modifier.size(48.dp).clip(CircleShape).background(MaterialTheme.colorScheme.surface),
+        ) { Icon(Icons.Rounded.MyLocation, contentDescription = "My location") }
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+            OutlinedButton(
+                onClick = { haptics.tap(); onCancel() }, shape = RoundedCornerShape(16.dp),
+                modifier = Modifier.weight(1f).height(52.dp),
+                colors = ButtonDefaults.outlinedButtonColors(containerColor = MaterialTheme.colorScheme.surface),
+            ) { Text("Cancel") }
+            Button(
+                onClick = { haptics.success(); onUse() }, shape = RoundedCornerShape(16.dp),
+                modifier = Modifier.weight(2f).height(52.dp),
+            ) { Text("Use this spot", fontWeight = FontWeight.Bold) }
+        }
     }
 }
 
