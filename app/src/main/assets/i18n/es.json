@@ -909,5 +909,12 @@
 "Mover el texto",
 "Color del texto",
 "amend se cerró inesperadamente",
-"Comparte los detalles del error con el equipo de amend para que podamos arreglarlo. No contienen mensajes ni claves."
+"Comparte los detalles del error con el equipo de amend para que podamos arreglarlo. No contienen mensajes ni claves.",
+"Check-in",
+"El SOS está desactivado. Actívalo primero en Seguridad y SOS.",
+"Mantén pulsado o toca 4 veces para avisar a tus contactos SOS.",
+"Aún no hay contactos SOS: empieza un chat con alguien de confianza.",
+"Se envía a {0} contactos SOS",
+"Mueve el mapa o toca el lugar exacto. El pin marca dónde está.",
+"Usar este lugar"
 ]

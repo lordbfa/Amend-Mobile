@@ -909,5 +909,12 @@
 "Move the text",
 "Text colour",
 "amend closed unexpectedly",
-"Please share the error details with the amend team so we can fix it. They contain no messages or keys."
+"Please share the error details with the amend team so we can fix it. They contain no messages or keys.",
+"Check-in",
+"SOS is off. Turn it on in Safety & SOS settings first.",
+"Press and hold, or tap 4 times, to alert your SOS contacts.",
+"No SOS contacts yet: start a chat with someone you trust.",
+"Goes to {0} SOS contacts",
+"Move the map or tap the exact spot. The pin marks where it is.",
+"Use this spot"
 ]

@@ -909,5 +909,12 @@
 "Siirrä tekstiä",
 "Tekstin väri",
 "amend sulkeutui odottamatta",
-"Jaa virheen tiedot amend-tiimille, jotta voimme korjata sen. Ne eivät sisällä viestejä eivätkä avaimia."
+"Jaa virheen tiedot amend-tiimille, jotta voimme korjata sen. Ne eivät sisällä viestejä eivätkä avaimia.",
+"Check-in",
+"SOS on pois päältä. Laita se ensin päälle Turvallisuus ja SOS -asetuksista.",
+"Pidä painettuna tai napauta 4 kertaa, niin SOS-yhteyshenkilösi saavat hälytyksen.",
+"Ei vielä SOS-yhteyshenkilöitä: aloita keskustelu jonkun luotettavan kanssa.",
+"Menee {0} SOS-yhteyshenkilölle",
+"Siirrä karttaa tai napauta tarkkaa kohtaa. Nasta merkitsee paikan.",
+"Käytä tätä kohtaa"
 ]
