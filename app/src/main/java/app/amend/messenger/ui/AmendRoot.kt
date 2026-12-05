@@ -46,6 +46,7 @@ import app.amend.messenger.ui.screens.WalkingReportsScreen
 import app.amend.messenger.ui.screens.EcoMapScreen
 import app.amend.messenger.ui.screens.SettingsScreen
 import app.amend.messenger.ui.screens.SETTINGS_ROUTE
+import app.amend.messenger.ui.components.ThemeAmbience
 import app.amend.messenger.ui.screens.SOS_ROUTE
 import app.amend.messenger.ui.screens.SosMapScreen
 import app.amend.messenger.ui.screens.ECO_MAP_ROUTE
@@ -86,7 +87,7 @@ fun AmendRoot(app: AmendApp, repository: AmendRepository?, pendingPeer: MutableS
                 }
             }
             // the theme's drifting snow, petals, lanterns… (never catches a touch)
-            app.amend.messenger.ui.components.ThemeAmbience(Modifier.fillMaxSize())
+            ThemeAmbience(Modifier.fillMaxSize())
             ParticleLayer(particles, Modifier.fillMaxSize())
             // in the small picture-in-picture window only the video call (and an SOS) is shown
             val inPip = (androidx.compose.ui.platform.LocalContext.current as? app.amend.messenger.MainActivity)?.inPictureInPicture?.value == true
