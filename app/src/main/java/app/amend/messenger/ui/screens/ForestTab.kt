@@ -88,7 +88,7 @@ import kotlin.math.abs
 @Composable
 fun ForestTab(repo: AmendRepository, openChat: (String) -> Unit) {
     val eco by repo.eco.collectAsStateWithLifecycle()
-    LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(bottom = 24.dp)) {
+    LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(bottom = floatingBarSpace())) {
         item { ForestScene(repo) }
         item {
             Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 12.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {

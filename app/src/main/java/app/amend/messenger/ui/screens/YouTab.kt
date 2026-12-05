@@ -98,7 +98,7 @@ fun YouTab(app: AmendApp, repo: AmendRepository, openSettings: () -> Unit = {}, 
 
     var bigQr by remember { mutableStateOf(false) }
     Column(
-        Modifier.verticalScroll(rememberScrollState()).statusBarsPadding().padding(horizontal = 16.dp, vertical = 8.dp),
+        Modifier.verticalScroll(rememberScrollState()).statusBarsPadding().padding(horizontal = 16.dp, vertical = 8.dp).padding(bottom = floatingBarSpace()),
         verticalArrangement = Arrangement.spacedBy(14.dp),
     ) {
         // title + settings

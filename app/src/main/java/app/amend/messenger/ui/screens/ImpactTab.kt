@@ -65,7 +65,7 @@ fun ImpactTab(repo: AmendRepository, openReports: () -> Unit = {}) {
     val haptics = rememberHaptics()
     var showAssumptions by remember { mutableStateOf(false) }
 
-    Column(Modifier.verticalScroll(rememberScrollState()).statusBarsPadding().padding(16.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
+    Column(Modifier.verticalScroll(rememberScrollState()).statusBarsPadding().padding(16.dp).padding(bottom = floatingBarSpace()), verticalArrangement = Arrangement.spacedBy(14.dp)) {
         Text("Your impact", style = MaterialTheme.typography.headlineMedium)
         Text(
             "amend measures its own data use and shows what it costs the planet — then helps you offset far more with real-world actions.",
