@@ -65,7 +65,7 @@ private val Canopy = listOf(Color(0xFF0E3524), Color(0xFF12442E), Color(0xFF175A
 
 /**
  * The opening of amend. A tree stands in the corner; one leaf lets go, drifts down like a real
- * leaf and settles in the middle as the amend mark, its seam is stitched, and "amend" appears
+ * leaf and settles in the middle as the amend mark, and "amend" appears
  * with "by BFA Studio Oy" beneath. About 2.5 seconds (half with lighter animations) while amend
  * gets ready behind it. A tap skips it.
  */
@@ -73,7 +73,6 @@ private val Canopy = listOf(Color(0xFF0E3524), Color(0xFF12442E), Color(0xFF175A
 fun AppIntro(onDone: () -> Unit) {
     val quick = LocalEfficiency.current // Efficiency mode or lighter animations
     val fall = remember { Animatable(0f) }    // the leaf's journey, 0..1
-    val stitch = remember { Animatable(0f) }
     val name = remember { Animatable(0f) }
     val byline = remember { Animatable(0f) }
     val leave = remember { Animatable(0f) }   // 1: gone
@@ -84,7 +83,6 @@ fun AppIntro(onDone: () -> Unit) {
         delay((250 * k).toLong()) // the tree is there first
         coroutineScope {
             launch { fall.animateTo(1f, tween((1300 * k).toInt(), easing = CubicBezierEasing(0.35f, 0f, 0.25f, 1f))) }
-            launch { delay((1150 * k).toLong()); stitch.animateTo(1f, tween((450 * k).toInt(), easing = LinearEasing)) }
             launch { delay((1250 * k).toLong()); name.animateTo(1f, tween((500 * k).toInt(), easing = FastOutSlowInEasing)) }
             launch { delay((1500 * k).toLong()); byline.animateTo(1f, tween((450 * k).toInt())) }
         }
@@ -130,18 +128,6 @@ fun AppIntro(onDone: () -> Unit) {
                         translate(-0.45f, 0f) {
                             clipPath(clipTop) { drawPath(leaf, Brush.verticalGradient(listOf(LeafLight, Color(0xFF2BB673)), -1.2f, 0f)) }
                             clipPath(clipBottom) { drawPath(leaf, Brush.verticalGradient(listOf(LeafDeep, Color(0xFF0E6B41)), 0f, 1.2f)) }
-                            // the mend: stitches sewn across the seam, one by one
-                            val n = 5
-                            for (i in 0 until n) {
-                                val shown = (stitch.value * n - i).coerceIn(0f, 1f)
-                                if (shown <= 0f) continue
-                                val x = -0.6f + i * 0.5f
-                                val y = 0.454f * (2.094f - x) / 5.094f // the middle of the seam
-                                drawLine(
-                                    Color.White.copy(alpha = 0.95f * shown), Offset(x - 0.05f, y - 0.2f * shown), Offset(x + 0.05f, y + 0.2f * shown),
-                                    strokeWidth = 0.075f, cap = StrokeCap.Round,
-                                )
-                            }
                         }
                     }
                 }
