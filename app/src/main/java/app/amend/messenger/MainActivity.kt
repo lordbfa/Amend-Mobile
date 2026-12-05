@@ -23,8 +23,6 @@ import androidx.lifecycle.lifecycleScope
 import app.amend.messenger.ui.AmendRoot
 import app.amend.messenger.ui.tr
 import app.amend.messenger.util.CrashLog
-import app.amend.messenger.ui.components.AppIntro
-import app.amend.messenger.util.Festivals
 import app.amend.messenger.ui.screens.LockScreen
 import app.amend.messenger.ui.theme.AmendTheme
 import app.amend.messenger.util.AppLock
@@ -86,8 +84,6 @@ class MainActivity : ComponentActivity() {
         val app = application as AmendApp
         crashReport = CrashLog.read(this)
         setContent {
-            // the opening animation, every time amend starts (not when the screen just rotates)
-            var intro by androidx.compose.runtime.saveable.rememberSaveable { androidx.compose.runtime.mutableStateOf(savedInstanceState == null) }
             val repo by app.repository.collectAsStateWithLifecycle()
             val eco = repo?.eco?.collectAsStateWithLifecycle()
             val locked by AppLock.locked.collectAsStateWithLifecycle()
@@ -122,8 +118,6 @@ class MainActivity : ComponentActivity() {
                             },
                         )
                     }
-                    // not over an incoming call: that must be answerable straight away
-                    if (intro && !call.active) AppIntro(onDone = { intro = false })
                 }
             }
         }
@@ -299,7 +293,7 @@ class MainActivity : ComponentActivity() {
         super.onStart()
         AppVisibility.isForeground = true
         // a festival may have started (or ended) since amend was last open
-        runCatching { Festivals.apply(this) }
+        runCatching { app.amend.messenger.util.Festivals.apply(this) }
         AppLock.onStart(this)
         offlineJob?.cancel()
         val app = application as AmendApp
