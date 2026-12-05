@@ -1,5 +1,7 @@
 package app.amend.messenger.ui.screens
 
+import app.amend.messenger.ui.theme.Brand
+
 import android.content.Context
 import app.amend.messenger.ui.components.InfoTitle
 import android.content.Intent
@@ -153,7 +155,7 @@ fun AchievementBadge(a: Achievement, tier: Tier?, progress: Float, size: Dp, mod
             if (live) shineSweep(hex, c, r, shine)
             if (!unlocked) {
                 drawArc(Color.White.copy(alpha = 0.18f), -90f, 360f, false, Offset(c.x - r * 0.92f, c.y - r * 0.92f), androidx.compose.ui.geometry.Size(r * 1.84f, r * 1.84f), style = Stroke(r * 0.07f))
-                drawArc(Color(0xFF5BE39B), -90f, 360f * progress, false, Offset(c.x - r * 0.92f, c.y - r * 0.92f), androidx.compose.ui.geometry.Size(r * 1.84f, r * 1.84f), style = Stroke(r * 0.07f, cap = StrokeCap.Round))
+                drawArc(Brand.leafBright, -90f, 360f * progress, false, Offset(c.x - r * 0.92f, c.y - r * 0.92f), androidx.compose.ui.geometry.Size(r * 1.84f, r * 1.84f), style = Stroke(r * 0.07f, cap = StrokeCap.Round))
             }
         }
         Text(a.emoji, fontSize = (size.value * 0.34f).sp, modifier = Modifier.graphicsLayer { alpha = if (unlocked) 1f else 0.45f })

@@ -1,5 +1,7 @@
 package app.amend.messenger.ui.screens
 
+import app.amend.messenger.ui.theme.Brand
+
 import android.graphics.BitmapFactory
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
@@ -168,7 +170,7 @@ fun ClipBubble(repo: AmendRepository, message: ChatMessage, captionColor: Color)
     val ratio = if (media.width > 0 && media.height > 0) (media.width.toFloat() / media.height).coerceIn(0.56f, 1.8f) else 16f / 9f
     Box(
         Modifier.widthIn(max = 260.dp).fillMaxWidth().aspectRatio(ratio).clip(RoundedCornerShape(16.dp))
-            .background(Color(0xFF0D2219)).clickable {
+            .background(Brand.nightSurface).clickable {
                 haptics.tap()
                 if (file == null) { wantPlay = true; load() } else playing = true
             },

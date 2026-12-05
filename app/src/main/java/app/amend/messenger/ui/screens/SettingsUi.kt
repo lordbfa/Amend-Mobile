@@ -1,5 +1,7 @@
 package app.amend.messenger.ui.screens
 
+import app.amend.messenger.ui.theme.Brand
+
 import app.amend.messenger.net.TorProxy
 import app.amend.messenger.util.EmbeddedTor
 import app.amend.messenger.ui.components.InfoTitle
@@ -689,7 +691,7 @@ private fun LanguagePage() {
                         androidx.compose.material3.Text(if (code == "system") I18n.tr(title) else title, style = MaterialTheme.typography.bodyLarge)
                         if (sub.isNotBlank()) androidx.compose.material3.Text(sub, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                     }
-                    if (choice == code) Icon(Icons.Rounded.Check, contentDescription = null, tint = Color(0xFF2BB673))
+                    if (choice == code) Icon(Icons.Rounded.Check, contentDescription = null, tint = Brand.leaf)
                 }
                 if (i < rows.lastIndex) HorizontalDivider(Modifier.padding(start = 16.dp), color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f))
             }

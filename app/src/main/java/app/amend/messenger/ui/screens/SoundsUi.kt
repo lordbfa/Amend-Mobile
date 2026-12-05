@@ -1,5 +1,7 @@
 package app.amend.messenger.ui.screens
 
+import app.amend.messenger.ui.theme.Brand
+
 import androidx.compose.animation.animateColorAsState
 import app.amend.messenger.ui.components.InfoTitle
 import androidx.compose.foundation.background
@@ -85,7 +87,7 @@ private fun SoundPicker(kind: SoundKind, title: String, subtitle: String) {
 
 @Composable
 private fun SoundRow(option: SoundOption, chosen: Boolean, onClick: () -> Unit) {
-    val leaf = Color(0xFF2BB673)
+    val leaf = Brand.leaf
     val bg by animateColorAsState(if (chosen) leaf else leaf.copy(alpha = 0.12f), label = "soundBg")
     Row(
         Modifier.fillMaxWidth().clickable(role = Role.RadioButton, onClick = onClick).padding(horizontal = 16.dp, vertical = 10.dp),

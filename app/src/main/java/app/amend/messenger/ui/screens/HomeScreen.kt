@@ -1,5 +1,7 @@
 package app.amend.messenger.ui.screens
 
+import app.amend.messenger.ui.theme.Brand
+
 import app.amend.messenger.util.StepTracker
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedVisibility
@@ -251,7 +253,7 @@ fun HomeScreen(app: AmendApp, repo: AmendRepository, openChat: (String) -> Unit)
                 Box(
                     Modifier
                         .clip(RoundedCornerShape(50))
-                        .background(Brush.horizontalGradient(listOf(Color(0xFF1C7A4E), Color(0xFF2BB673))))
+                        .background(Brush.horizontalGradient(listOf(Brand.moss, Brand.leaf)))
                         .padding(horizontal = 18.dp, vertical = 10.dp)
                 ) { Text(toast ?: "", color = Color.White, style = MaterialTheme.typography.labelLarge) }
             }
@@ -500,7 +502,7 @@ private fun ChatsHeader(repo: AmendRepository, me: Profile?, progress: Float, tr
                 lineTo(size.width, size.height); lineTo(0f, size.height); close()
             }
             val night = isNight(hour)
-            drawPath(hill, if (night) Color(0xFF0F2E21) else Color(0xFF66C47A))
+            drawPath(hill, app.amend.messenger.ui.theme.AppThemes.current.look.let { if (night) it.hillNight else it.hillDay })
             if (mood.snow > 0.02f) {
                 drawRect(
                     Color.White.copy(alpha = 0.5f * mood.snow),
@@ -584,7 +586,7 @@ private fun ConversationRow(repo: AmendRepository, c: Conversation, profile: Pro
             Box(
                 Modifier.fillMaxSize().padding(horizontal = 12.dp, vertical = 4.dp)
                     .clip(RoundedCornerShape(22.dp))
-                    .background(if (toRight) Color(0xFF2BB673) else Color(0xFFE5534B))
+                    .background(if (toRight) Brand.leaf else Color(0xFFE5534B))
                     .padding(horizontal = 24.dp),
                 contentAlignment = if (toRight) Alignment.CenterStart else Alignment.CenterEnd,
             ) {

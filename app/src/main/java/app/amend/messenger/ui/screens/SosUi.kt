@@ -1,5 +1,7 @@
 package app.amend.messenger.ui.screens
 
+import app.amend.messenger.ui.theme.Brand
+
 import android.Manifest
 import android.content.Intent
 import android.net.Uri
@@ -292,7 +294,7 @@ private fun HoldToStop(onStop: () -> Unit) {
             },
         contentAlignment = Alignment.Center,
     ) {
-        Box(Modifier.fillMaxSize().graphicsLayer { scaleX = progress.value; transformOrigin = androidx.compose.ui.graphics.TransformOrigin(0f, 0.5f) }.background(Color(0xFF2BB673)))
+        Box(Modifier.fillMaxSize().graphicsLayer { scaleX = progress.value; transformOrigin = androidx.compose.ui.graphics.TransformOrigin(0f, 0.5f) }.background(Brand.leaf))
         Text("✅  Hold 3 s: I'm safe — stop SOS", color = Color.White, style = MaterialTheme.typography.titleMedium)
     }
 }

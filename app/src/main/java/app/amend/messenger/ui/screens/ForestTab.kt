@@ -1,5 +1,7 @@
 package app.amend.messenger.ui.screens
 
+import app.amend.messenger.ui.theme.Brand
+
 import androidx.compose.animation.core.Animatable
 import app.amend.messenger.ui.components.InfoTitle
 import androidx.compose.animation.core.Spring
@@ -194,7 +196,7 @@ private fun ForestScene(repo: AmendRepository) {
                 drawPath(back, if (night) Color(0xFF0B241A) else Color(0xFF8BD39A))
                 drawRect(
                     Brush.verticalGradient(
-                        if (night) listOf(Color(0xFF123526), Color(0xFF06140E)) else listOf(Color(0xFF5DBB6F), Color(0xFF2E8B57)),
+                        if (night) listOf(Brand.deeper, Brand.night) else listOf(Color(0xFF5DBB6F), Color(0xFF2E8B57)),
                         startY = ground, endY = size.height,
                     ),
                     topLeft = Offset(0f, ground), size = androidx.compose.ui.geometry.Size(size.width, size.height - ground),
@@ -283,12 +285,12 @@ private fun ChallengeDeck(repo: AmendRepository, openChat: (String) -> Unit) {
                     rotationZ = pageOffset * -4f
                     alpha = 1f - abs(pageOffset).coerceIn(0f, 1f) * 0.4f
                 },
-            tint = if (done) Color(0x332BB673) else Color.Unspecified,
+            tint = if (done) Brand.leaf.copy(alpha = 0.200f) else Color.Unspecified,
         ) {
             Column(Modifier.padding(20.dp)) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Box(
-                        Modifier.size(44.dp).clip(RoundedCornerShape(14.dp)).background(Brush.linearGradient(listOf(Color(0xFF2BB673), Color(0xFF4FC3F7)))),
+                        Modifier.size(44.dp).clip(RoundedCornerShape(14.dp)).background(Brush.linearGradient(listOf(Brand.leaf, Color(0xFF4FC3F7)))),
                         contentAlignment = Alignment.Center,
                     ) { Text(c.category.emoji, fontSize = 22.sp) }
                     Spacer(Modifier.width(12.dp))
@@ -477,7 +479,7 @@ private fun FriendForestScene(f: app.amend.messenger.data.FriendStats) {
                 val ground = size.height * 0.8f
                 drawRect(
                     Brush.verticalGradient(
-                        if (night) listOf(Color(0xFF123526), Color(0xFF06140E)) else listOf(Color(0xFF5DBB6F), Color(0xFF2E8B57)),
+                        if (night) listOf(Brand.deeper, Brand.night) else listOf(Color(0xFF5DBB6F), Color(0xFF2E8B57)),
                         startY = ground, endY = size.height,
                     ),
                     topLeft = Offset(0f, ground), size = androidx.compose.ui.geometry.Size(size.width, size.height - ground),

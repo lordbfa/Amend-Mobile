@@ -1,5 +1,7 @@
 package app.amend.messenger.ui.screens
 
+import app.amend.messenger.ui.theme.Brand
+
 import android.Manifest
 import app.amend.messenger.ui.components.InfoTitle
 import androidx.compose.animation.AnimatedContent
@@ -214,7 +216,7 @@ fun CallOverlay(repo: AmendRepository?) {
     }
     BackHandler(enabled = st.phase != CallPhase.INCOMING) { minimized = true }
 
-    Box(Modifier.fillMaxSize().background(Color(0xFF06140E)).clickable(interactionSource = remember { MutableInteractionSource() }, indication = null) {}) {
+    Box(Modifier.fillMaxSize().background(Brand.night).clickable(interactionSource = remember { MutableInteractionSource() }, indication = null) {}) {
         if (st.phase == CallPhase.INCOMING) IncomingCall(repo, st, onAnswer = { answer() }, onDecline = { CallManager.decline() })
         else InCall(repo, st, onMinimize = { minimized = true })
     }
@@ -225,7 +227,7 @@ fun CallOverlay(repo: AmendRepository?) {
 private fun PipCall(repo: AmendRepository, st: CallUi) {
     val remote by CallManager.remoteVideo.collectAsStateWithLifecycle()
     val r = remote
-    Box(Modifier.fillMaxSize().background(Color(0xFF06140E)), contentAlignment = Alignment.Center) {
+    Box(Modifier.fillMaxSize().background(Brand.night), contentAlignment = Alignment.Center) {
         if (st.video && r != null && st.phase == CallPhase.CONNECTED) {
             VideoRenderer(r, mirror = false, modifier = Modifier.fillMaxSize())
         } else {
@@ -245,7 +247,7 @@ private fun ReturnToCallBar(repo: AmendRepository, st: CallUi, onOpen: () -> Uni
     Box(Modifier.fillMaxWidth().statusBarsPadding().padding(8.dp)) {
         Row(
             Modifier.align(Alignment.TopCenter).clip(RoundedCornerShape(20.dp))
-                .background(Brush.linearGradient(listOf(Color(0xFF1C9A62), Color(0xFF2BB673))))
+                .background(Brush.linearGradient(listOf(Brand.leafDeep, Brand.leaf)))
                 .clickable { onOpen() }.padding(horizontal = 16.dp, vertical = 8.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
@@ -281,11 +283,11 @@ private fun statusText(st: CallUi): String = when (st.phase) {
 
 // ======================================================================= look
 
-private val Night = Color(0xFF06140E)
+private val Night: androidx.compose.ui.graphics.Color get() = Brand.night
 private val ForestDeep = Color(0xFF0F3B2A)
-private val Moss = Color(0xFF1C7A4E)
-private val Leaf = Color(0xFF2BB673)
-private val LeafBright = Color(0xFF5BE39B)
+private val Moss: androidx.compose.ui.graphics.Color get() = Brand.moss
+private val Leaf: androidx.compose.ui.graphics.Color get() = Brand.leaf
+private val LeafBright: androidx.compose.ui.graphics.Color get() = Brand.leafBright
 private val Sky = Color(0xFF4FC3F7)
 private val Blossom = Color(0xFFFF7AA2)
 private val Danger = Color(0xFFE53935)
@@ -1034,7 +1036,7 @@ fun CallsCard() {
             status?.let {
                 Text(
                     it, style = MaterialTheme.typography.bodySmall,
-                    color = when (ok) { true -> Color(0xFF2BB673); false -> MaterialTheme.colorScheme.error; null -> MaterialTheme.colorScheme.onSurfaceVariant },
+                    color = when (ok) { true -> Brand.leaf; false -> MaterialTheme.colorScheme.error; null -> MaterialTheme.colorScheme.onSurfaceVariant },
                 )
             }
         }

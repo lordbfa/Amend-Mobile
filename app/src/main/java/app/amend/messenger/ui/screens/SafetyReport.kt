@@ -1,5 +1,7 @@
 package app.amend.messenger.ui.screens
 
+import app.amend.messenger.ui.theme.Brand
+
 import android.content.Intent
 import android.net.Uri
 import androidx.compose.foundation.background
@@ -219,7 +221,7 @@ fun AgeGateScreen() {
     val context = LocalContext.current
     var tooYoung by remember { mutableStateOf(false) }
     Column(
-        Modifier.fillMaxSize().background(Color(0xFF0F2E21)).statusBarsPadding().padding(28.dp),
+        Modifier.fillMaxSize().background(Brand.deep).statusBarsPadding().padding(28.dp),
         verticalArrangement = Arrangement.Center, horizontalAlignment = Alignment.CenterHorizontally,
     ) {
         Text(if (tooYoung) "🌱" else "🌳", fontSize = 56.sp)
@@ -242,7 +244,7 @@ fun AgeGateScreen() {
             color = Color.White.copy(alpha = 0.85f), textAlign = TextAlign.Center,
         )
         Spacer(Modifier.height(24.dp))
-        val green = ButtonDefaults.buttonColors(containerColor = Color(0xFF2BB673), contentColor = Color.White)
+        val green = ButtonDefaults.buttonColors(containerColor = Brand.leaf, contentColor = Color.White)
         Button(onClick = { AgeCheck.set(context, AgeCheck.Group.ADULT) }, Modifier.fillMaxWidth().height(54.dp), shape = RoundedCornerShape(27.dp), colors = green) { Text("18 or older") }
         Spacer(Modifier.height(10.dp))
         Button(onClick = { AgeCheck.set(context, AgeCheck.Group.TEEN) }, Modifier.fillMaxWidth().height(54.dp), shape = RoundedCornerShape(27.dp), colors = green) { Text("13 – 17") }

@@ -1,5 +1,7 @@
 package app.amend.messenger.ui.screens
 
+import app.amend.messenger.ui.theme.Brand
+
 import android.Manifest
 import android.content.Context
 import android.content.Intent
@@ -167,9 +169,9 @@ private fun StepsContent(ui: StepsUi) {
                 val stroke = 14.dp.toPx()
                 val inset = stroke / 2
                 val arcSize = Size(size.width - stroke, size.height - stroke)
-                drawArc(Color(0x332BB673), -90f, 360f, false, Offset(inset, inset), arcSize, style = Stroke(stroke))
+                drawArc(Brand.leaf.copy(alpha = 0.200f), -90f, 360f, false, Offset(inset, inset), arcSize, style = Stroke(stroke))
                 drawArc(
-                    Brush.sweepGradient(listOf(Color(0xFF2BB673), Color(0xFF5BE39B), Color(0xFF4FC3F7), Color(0xFF2BB673))),
+                    Brush.sweepGradient(listOf(Brand.leaf, Brand.leafBright, Color(0xFF4FC3F7), Brand.leaf)),
                     -90f, 360f * progress.value.coerceAtMost(1f), false, Offset(inset, inset), arcSize,
                     style = Stroke(stroke, cap = StrokeCap.Round),
                 )
@@ -221,7 +223,7 @@ private fun WeekBars(ui: StepsUi) {
                 val h = (size.height * steps / peak * grow.value).coerceAtLeast(3.dp.toPx())
                 val reached = steps >= ui.goal
                 drawRoundRect(
-                    if (reached) Color(0xFF2BB673) else Color(0xFF7FCFA4),
+                    if (reached) Brand.leaf else Color(0xFF7FCFA4),
                     topLeft = Offset(i * slot + (slot - w) / 2, size.height - h),
                     size = Size(w, h), cornerRadius = CornerRadius(w / 3, w / 3),
                 )
@@ -296,7 +298,7 @@ fun WalkingChatRow(onOpen: () -> Unit) {
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Box(
-            Modifier.size(52.dp).clip(CircleShape).background(Brush.linearGradient(listOf(Color(0xFF2BB673), Color(0xFF4FC3F7)))),
+            Modifier.size(52.dp).clip(CircleShape).background(Brush.linearGradient(listOf(Brand.leaf, Color(0xFF4FC3F7)))),
             contentAlignment = Alignment.Center,
         ) { Text("👣", fontSize = 24.sp) }
         Spacer(Modifier.width(12.dp))
@@ -308,7 +310,7 @@ fun WalkingChatRow(onOpen: () -> Unit) {
             )
         }
         if (ui.unreadReports > 0) {
-            Box(Modifier.size(24.dp).clip(CircleShape).background(Color(0xFF2BB673)), contentAlignment = Alignment.Center) {
+            Box(Modifier.size(24.dp).clip(CircleShape).background(Brand.leaf), contentAlignment = Alignment.Center) {
                 Text("${ui.unreadReports}", color = Color.White, fontSize = 12.sp, fontWeight = FontWeight.Bold)
             }
         }
@@ -324,7 +326,7 @@ fun WalkingReportsScreen(onBack: () -> Unit) {
     BackHandler { onBack() }
     Column(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)) {
         Row(
-            Modifier.fillMaxWidth().background(Brush.linearGradient(listOf(Color(0xFF1C7A4E), Color(0xFF2BB673), Color(0xFF4FC3F7))))
+            Modifier.fillMaxWidth().background(Brush.linearGradient(listOf(Brand.moss, Brand.leaf, Color(0xFF4FC3F7))))
                 .statusBarsPadding().padding(horizontal = 4.dp, vertical = 10.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
@@ -369,7 +371,7 @@ private fun ReportBubble(text: String, report: StepReportMessage?, at: Instant?,
     Column(
         Modifier.widthIn(max = 330.dp)
             .clip(RoundedCornerShape(topStart = 22.dp, topEnd = 22.dp, bottomEnd = 22.dp, bottomStart = 6.dp))
-            .background(if (dark) Color(0xFF1B3A2D) else Color.White)
+            .background(if (dark) Brand.deepest else Color.White)
             .padding(14.dp),
     ) {
         report?.let { MonthChart(it) ; Spacer(Modifier.height(10.dp)) }
@@ -398,7 +400,7 @@ private fun MonthChart(m: StepReportMessage) {
         r.daily.forEachIndexed { i, steps ->
             val h = (size.height * steps / peak * grow.value).coerceAtLeast(2.dp.toPx())
             drawRoundRect(
-                if (r.bestDay != null && i == LocalDate.parse(r.bestDay).dayOfMonth - 1) Color(0xFFFFC94D) else Color(0xFF2BB673),
+                if (r.bestDay != null && i == LocalDate.parse(r.bestDay).dayOfMonth - 1) Color(0xFFFFC94D) else Brand.leaf,
                 topLeft = Offset(i * slot + (slot - w) / 2, size.height - h),
                 size = Size(w, h), cornerRadius = CornerRadius(w / 2, w / 2),
             )

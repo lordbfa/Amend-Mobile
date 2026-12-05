@@ -1,5 +1,7 @@
 package app.amend.messenger.ui.screens
 
+import app.amend.messenger.ui.theme.Brand
+
 import android.Manifest
 import android.content.pm.PackageManager
 import android.graphics.Bitmap
@@ -307,7 +309,7 @@ private fun ScanOverlay() {
         }
         drawPath(hole, Color.Black.copy(alpha = 0.55f))
         // corners
-        val c = Color(0xFF5BE39B)
+        val c = Brand.leafBright
         val len = side * 0.16f
         val w = 5.dp.toPx()
         listOf(

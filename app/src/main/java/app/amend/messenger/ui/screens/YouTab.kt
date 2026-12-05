@@ -1,5 +1,7 @@
 package app.amend.messenger.ui.screens
 
+import app.amend.messenger.ui.theme.Brand
+
 import androidx.compose.material.icons.Icons
 import app.amend.messenger.eco.AchievementTab
 import app.amend.messenger.eco.Achievements
@@ -275,7 +277,7 @@ fun LeafQr(content: String, modifier: Modifier = Modifier) {
             listOf(Offset(1f, 1f), Offset(n - 8f, 1f), Offset(1f, n - 8f)).forEach { o ->
                 drawRoundRect(fg, Offset(o.x * cell, o.y * cell), Size(cell * 7, cell * 7), CornerRadius(cell * 2, cell * 2))
                 drawRoundRect(Color.White, Offset((o.x + 1) * cell, (o.y + 1) * cell), Size(cell * 5, cell * 5), CornerRadius(cell * 1.4f, cell * 1.4f))
-                drawRoundRect(Color(0xFF2BB673), Offset((o.x + 2) * cell, (o.y + 2) * cell), Size(cell * 3, cell * 3), CornerRadius(cell, cell))
+                drawRoundRect(Brand.leaf, Offset((o.x + 2) * cell, (o.y + 2) * cell), Size(cell * 3, cell * 3), CornerRadius(cell, cell))
             }
         }
     }
@@ -528,11 +530,12 @@ internal fun NotificationsCard(app: AmendApp, repo: AmendRepository) {
     }
 }
 
-/** Appearance settings: colour theme + the sun-timed launcher icon. Layout never changes. */
+/** Appearance settings: themes (the whole look), sticker packs, motion and the sun-timed launcher icon. */
 @Composable
 internal fun AppearancePage() {
     Column(verticalArrangement = Arrangement.spacedBy(14.dp)) {
         ThemeCard()
+        StickerStoreCard()
         LiteMotionCard()
         IconStyleCard()
     }
@@ -563,7 +566,7 @@ private fun LiteMotionCard() {
     }
 }
 
-/** A grid of colour themes (festivals included). Tapping one recolours the whole app at once. */
+/** A grid of themes (festivals included). Each one changes the whole interface, not only colours. */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun ThemeCard() {
@@ -575,37 +578,37 @@ private fun ThemeCard() {
         Column(Modifier.padding(16.dp)) {
             InfoTitle(
                 "Theme",
-                info = "Pick a colour mood — the layout stays the same. Perfect for festivals.",
+                info = "Each theme changes the whole app: backgrounds, cards, message bubbles, the pattern behind chats, the sky, and the little things drifting across the screen. Perfect for festivals.",
                 style = MaterialTheme.typography.titleMedium,
             )
             Spacer(Modifier.height(14.dp))
             FlowRow(
-                horizontalArrangement = Arrangement.spacedBy(12.dp),
-                verticalArrangement = Arrangement.spacedBy(14.dp),
+                horizontalArrangement = Arrangement.spacedBy(10.dp),
+                verticalArrangement = Arrangement.spacedBy(12.dp),
             ) {
                 app.amend.messenger.ui.theme.AppThemes.all.forEach { t ->
-                    val accent = if (dark) t.accentDark else t.accentLight
                     val selected = t.id == current.id
                     Column(
                         horizontalAlignment = Alignment.CenterHorizontally,
                         modifier = Modifier
-                            .width(62.dp)
+                            .width(74.dp)
                             .clip(RoundedCornerShape(14.dp))
                             .clickable { haptics.tick(); app.amend.messenger.ui.theme.AppThemes.select(context, t.id) }
                             .padding(vertical = 4.dp),
                     ) {
                         Box(
                             Modifier
-                                .size(46.dp)
-                                .clip(CircleShape)
-                                .background(accent)
+                                .size(width = 66.dp, height = 92.dp)
+                                .clip(RoundedCornerShape(12.dp))
                                 .border(
                                     if (selected) 3.dp else 1.dp,
-                                    if (selected) MaterialTheme.colorScheme.onBackground else MaterialTheme.colorScheme.outlineVariant,
-                                    CircleShape,
+                                    if (selected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outlineVariant,
+                                    RoundedCornerShape(12.dp),
                                 ),
-                            contentAlignment = Alignment.Center,
-                        ) { Text(t.emoji, fontSize = 20.sp) }
+                        ) {
+                            app.amend.messenger.ui.components.ThemePreview(t, dark, Modifier.fillMaxSize())
+                            Text(t.emoji, fontSize = 15.sp, modifier = Modifier.align(Alignment.TopEnd).padding(4.dp))
+                        }
                         Spacer(Modifier.height(5.dp))
                         Text(
                             t.label,
@@ -614,6 +617,14 @@ private fun ThemeCard() {
                         )
                     }
                 }
+            }
+            Spacer(Modifier.height(12.dp))
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text("Theme effects (snow, petals, lanterns…)", style = MaterialTheme.typography.bodyMedium, modifier = Modifier.weight(1f))
+                androidx.compose.material3.Switch(
+                    checked = app.amend.messenger.ui.theme.AppThemes.effects,
+                    onCheckedChange = { haptics.tick(); app.amend.messenger.ui.theme.AppThemes.setEffects(context, it) },
+                )
             }
         }
     }

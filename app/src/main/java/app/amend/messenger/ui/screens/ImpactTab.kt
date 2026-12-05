@@ -1,5 +1,7 @@
 package app.amend.messenger.ui.screens
 
+import app.amend.messenger.ui.theme.Brand
+
 import android.content.Intent
 import app.amend.messenger.ui.components.InfoTitle
 import android.net.Uri
@@ -85,7 +87,7 @@ fun ImpactTab(repo: AmendRepository, openReports: () -> Unit = {}) {
                         val arcSize = Size(size.width - stroke, size.height - stroke)
                         drawArc(Color(0x33FF7A7A), -90f, 360f, false, Offset(inset, inset), arcSize, style = Stroke(stroke))
                         drawArc(
-                            Brush.sweepGradient(listOf(Color(0xFF2BB673), Color(0xFF5BE39B), Color(0xFF2BB673))),
+                            Brush.sweepGradient(listOf(Brand.leaf, Brand.leafBright, Brand.leaf)),
                             -90f, 360f * sweep.value, false, Offset(inset, inset), arcSize, style = Stroke(stroke, cap = StrokeCap.Round),
                         )
                     }
@@ -199,7 +201,7 @@ private fun WeeklyCarbonCard(eco: app.amend.messenger.data.EcoState) {
                                 if (h > 0) drawRoundRect(c, Offset(x, size.height - h), Size(bw, h), r)
                             }
                             bar(0f, caused, Color(0xFFFF8A80))
-                            bar(size.width - bw, avoided, Color(0xFF2BB673))
+                            bar(size.width - bw, avoided, Brand.leaf)
                         }
                         Spacer(Modifier.height(4.dp))
                         Text(label, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
@@ -210,7 +212,7 @@ private fun WeeklyCarbonCard(eco: app.amend.messenger.data.EcoState) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Box(Modifier.size(8.dp).clip(RoundedCornerShape(4.dp)).background(Color(0xFFFF8A80)))
                 Text("  data footprint    ", style = MaterialTheme.typography.labelSmall)
-                Box(Modifier.size(8.dp).clip(RoundedCornerShape(4.dp)).background(Color(0xFF2BB673)))
+                Box(Modifier.size(8.dp).clip(RoundedCornerShape(4.dp)).background(Brand.leaf))
                 Text("  CO₂ avoided", style = MaterialTheme.typography.labelSmall)
             }
         }
@@ -252,7 +254,7 @@ fun NetworkSection(repo: AmendRepository) {
             statuses.forEach { s ->
                 Row(Modifier.fillMaxWidth().padding(vertical = 4.dp, horizontal = 8.dp), verticalAlignment = Alignment.CenterVertically) {
                     val col = when (s.state) {
-                        RelayState.ONLINE -> Color(0xFF5BE39B)
+                        RelayState.ONLINE -> Brand.leafBright
                         RelayState.CONNECTING -> Color(0xFFFFC145)
                         RelayState.ERROR -> Color(0xFFFF7A7A)
                         RelayState.OFFLINE -> Color(0xFF6E8A7C)

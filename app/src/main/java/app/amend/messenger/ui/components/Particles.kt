@@ -1,5 +1,7 @@
 package app.amend.messenger.ui.components
 
+import app.amend.messenger.ui.theme.Brand
+
 import androidx.compose.foundation.Canvas
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -18,7 +20,7 @@ import kotlin.math.sin
 import kotlin.random.Random
 
 enum class ParticleKind(val colors: List<Color>) {
-    LEAVES(listOf(Color(0xFF5BE39B), Color(0xFF2BB673), Color(0xFF9BE15D), Color(0xFF3FA34D))),
+    LEAVES(listOf(Brand.leafBright, Brand.leaf, Color(0xFF9BE15D), Color(0xFF3FA34D))),
     PETALS(listOf(Color(0xFFFF9EBB), Color(0xFFFFC4D6), Color(0xFFFF7AA2))),
     SPARKS(listOf(Color(0xFFFFE58A), Color(0xFFFFC145), Color(0xFFFFFFFF))),
 }

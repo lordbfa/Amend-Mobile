@@ -1,5 +1,7 @@
 package app.amend.messenger.ui.screens
 
+import app.amend.messenger.ui.theme.Brand
+
 import androidx.compose.animation.core.RepeatMode
 import app.amend.messenger.ui.components.InfoTitle
 import androidx.compose.animation.core.animateFloat
@@ -94,7 +96,7 @@ fun FakeCallOverlay() {
             horizontalArrangement = Arrangement.SpaceEvenly,
         ) {
             RoundCallButton(Color(0xFFE53935), Icons.Rounded.CallEnd, "Decline") { FakeCall.end(context) }
-            if (ringing != null) RoundCallButton(Color(0xFF2BB673), Icons.Rounded.Call, "Answer") { FakeCall.answer(context) }
+            if (ringing != null) RoundCallButton(Brand.leaf, Icons.Rounded.Call, "Answer") { FakeCall.answer(context) }
         }
     }
 }

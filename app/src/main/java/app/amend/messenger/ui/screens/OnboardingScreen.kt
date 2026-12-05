@@ -1,5 +1,7 @@
 package app.amend.messenger.ui.screens
 
+import app.amend.messenger.ui.theme.Brand
+
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.FastOutSlowInEasing
@@ -91,7 +93,7 @@ fun OnboardingScreen(onIdentity: (KeyPair) -> AmendRepository) {
             }
             val night = isNight(hour)
             drawPath(hill, Brush.verticalGradient(
-                if (night) listOf(Color(0xFF123526), Color(0xFF06140E)) else listOf(Color(0xFF7FD48C), Color(0xFF2E8B57)),
+                if (night) listOf(Brand.deeper, Brand.night) else listOf(Color(0xFF7FD48C), Color(0xFF2E8B57)),
                 startY = hillTop - 70f, endY = size.height,
             ))
             groundCenter = Offset(size.width / 2, hillTop - 30f)
@@ -144,7 +146,7 @@ fun OnboardingScreen(onIdentity: (KeyPair) -> AmendRepository) {
                             modifier = Modifier.fillMaxWidth().height(58.dp).bouncy(source),
                             interactionSource = source,
                             shape = RoundedCornerShape(29.dp),
-                            colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF2BB673), contentColor = Color.White),
+                            colors = ButtonDefaults.buttonColors(containerColor = Brand.leaf, contentColor = Color.White),
                         ) { Text("Plant my seed", style = MaterialTheme.typography.titleMedium) }
                         TextButton(onClick = { step = Step.RESTORE }) {
                             Text("I already have a key", color = Color.White)
@@ -196,7 +198,7 @@ fun OnboardingScreen(onIdentity: (KeyPair) -> AmendRepository) {
                             },
                             modifier = Modifier.fillMaxWidth().height(58.dp),
                             shape = RoundedCornerShape(29.dp),
-                            colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF2BB673), contentColor = Color.White),
+                            colors = ButtonDefaults.buttonColors(containerColor = Brand.leaf, contentColor = Color.White),
                         ) { Text("Enter the forest", style = MaterialTheme.typography.titleMedium) }
                         Spacer(Modifier.height(140.dp))
                     }
@@ -253,7 +255,7 @@ fun OnboardingScreen(onIdentity: (KeyPair) -> AmendRepository) {
                             },
                             modifier = Modifier.fillMaxWidth().height(58.dp),
                             shape = RoundedCornerShape(29.dp),
-                            colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF2BB673), contentColor = Color.White),
+                            colors = ButtonDefaults.buttonColors(containerColor = Brand.leaf, contentColor = Color.White),
                         ) { Text("Restore", style = MaterialTheme.typography.titleMedium) }
                         TextButton(onClick = { step = Step.WELCOME }) { Text("Back", color = Color.White) }
                         Spacer(Modifier.height(120.dp))

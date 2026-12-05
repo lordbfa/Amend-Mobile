@@ -1,5 +1,7 @@
 package app.amend.messenger.ui.screens
 
+import app.amend.messenger.ui.theme.Brand
+
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material.icons.rounded.Palette
@@ -90,9 +92,9 @@ import java.io.File
 
 /** Gradients for text stories — the forest at different times of day. */
 val STORY_BACKGROUNDS = listOf(
-    listOf(Color(0xFF1C7A4E), Color(0xFF2BB673), Color(0xFF4FC3F7)),
+    listOf(Brand.moss, Brand.leaf, Color(0xFF4FC3F7)),
     listOf(Color(0xFFFFB347), Color(0xFFFF7E79), Color(0xFF8E54E9)),
-    listOf(Color(0xFF0F2E21), Color(0xFF1B3A2D), Color(0xFF5BE39B)),
+    listOf(Brand.deep, Brand.deepest, Brand.leafBright),
     listOf(Color(0xFF0C7C96), Color(0xFF4FC3F7), Color(0xFFBDEBC9)),
     listOf(Color(0xFF7F0000), Color(0xFFE53935), Color(0xFFFFC857)),
     listOf(Color(0xFF3A1C71), Color(0xFFD76D77), Color(0xFFFFAF7B)),
@@ -105,7 +107,7 @@ fun StoryRing(unseen: Boolean, size: androidx.compose.ui.unit.Dp, content: @Comp
         Canvas(Modifier.fillMaxSize()) {
             val w = 3.dp.toPx()
             drawCircle(
-                if (unseen) Brush.sweepGradient(listOf(Color(0xFF2BB673), Color(0xFF4FC3F7), Color(0xFFFFC857), Color(0xFF2BB673)))
+                if (unseen) Brush.sweepGradient(listOf(Brand.leaf, Color(0xFF4FC3F7), Color(0xFFFFC857), Brand.leaf))
                 else Brush.linearGradient(listOf(Color(0x55888888), Color(0x55888888))),
                 radius = size.toPx() / 2 - w / 2, style = Stroke(w),
             )
@@ -138,7 +140,7 @@ fun StoriesTray(repo: AmendRepository) {
                 Box {
                     StoryRing(unseen = mine.isNotEmpty(), size = 64.dp) { LeafAvatar(repo.me, profiles[repo.me], 54.dp) }
                     Box(
-                        Modifier.align(Alignment.BottomEnd).size(22.dp).clip(CircleShape).background(Color(0xFF2BB673))
+                        Modifier.align(Alignment.BottomEnd).size(22.dp).clip(CircleShape).background(Brand.leaf)
                             .clickable { haptics.tap(); composing = true },
                         contentAlignment = Alignment.Center,
                     ) { Text("+", color = Color.White, fontSize = 15.sp) }
@@ -341,8 +343,8 @@ fun StoryComposer(repo: AmendRepository, onClose: () -> Unit, presetPhoto: File?
                                 }
                             }.padding(horizontal = 22.dp, vertical = 12.dp),
                     ) {
-                        if (posting) CircularProgressIndicator(Modifier.size(20.dp), strokeWidth = 2.dp, color = Color(0xFF1C7A4E))
-                        else Text("Share", color = Color(0xFF1C7A4E), fontSize = 16.sp)
+                        if (posting) CircularProgressIndicator(Modifier.size(20.dp), strokeWidth = 2.dp, color = Brand.moss)
+                        else Text("Share", color = Brand.moss, fontSize = 16.sp)
                     }
                 }
                 error?.let { Text(it, color = Color.White, fontSize = 13.sp) }
