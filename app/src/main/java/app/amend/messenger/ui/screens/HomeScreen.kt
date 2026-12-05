@@ -20,6 +20,10 @@ import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.ui.draw.shadow
+import androidx.compose.animation.animateContentSize
+import androidx.compose.foundation.border
 import kotlinx.coroutines.launch
 import app.amend.messenger.net.Nip05
 import androidx.compose.foundation.rememberScrollState
@@ -195,20 +199,46 @@ fun HomeScreen(app: AmendApp, repo: AmendRepository, openChat: (String) -> Unit)
     Scaffold(
         containerColor = MaterialTheme.colorScheme.background,
         bottomBar = {
-            NavigationBar(containerColor = MaterialTheme.colorScheme.surface, tonalElevation = 0.dp) {
-                Tab.entries.forEach { t ->
-                    val selected = t == tab
-                    val scale by animateFloatAsState(if (selected) 1.18f else 1f, spring(Spring.DampingRatioMediumBouncy), label = "tabScale")
-                    NavigationBarItem(
-                        selected = selected,
-                        onClick = { if (!selected) { haptics.tick(); tab = t } },
-                        icon = { Icon(t.icon, contentDescription = t.label, Modifier.scale(scale)) },
-                        label = { Text(t.label, style = MaterialTheme.typography.labelMedium) },
-                        colors = NavigationBarItemDefaults.colors(
-                            indicatorColor = MaterialTheme.colorScheme.primaryContainer,
-                            selectedIconColor = MaterialTheme.colorScheme.onPrimaryContainer,
-                        ),
-                    )
+            // a floating bar: one rounded pill, four separate round buttons; the chosen one
+            // grows to show its name
+            Box(
+                Modifier.fillMaxWidth().navigationBarsPadding().padding(start = 16.dp, end = 16.dp, top = 6.dp, bottom = 12.dp),
+                contentAlignment = Alignment.Center,
+            ) {
+                Row(
+                    Modifier
+                        .shadow(14.dp, RoundedCornerShape(50))
+                        .clip(RoundedCornerShape(50))
+                        .background(MaterialTheme.colorScheme.surface)
+                        .border(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f), RoundedCornerShape(50))
+                        .padding(8.dp),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Tab.entries.forEach { t ->
+                        val selected = t == tab
+                        val scale by animateFloatAsState(if (selected) 1.08f else 1f, spring(Spring.DampingRatioMediumBouncy), label = "tabScale")
+                        Row(
+                            Modifier
+                                .height(52.dp)
+                                .clip(RoundedCornerShape(50))
+                                .background(if (selected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.surfaceVariant)
+                                .clickable { if (!selected) { haptics.tick(); tab = t } }
+                                .animateContentSize(spring(Spring.DampingRatioLowBouncy, Spring.StiffnessMediumLow))
+                                .padding(horizontal = if (selected) 18.dp else 14.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                        ) {
+                            Icon(
+                                t.icon, contentDescription = t.label,
+                                tint = if (selected) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurfaceVariant,
+                                modifier = Modifier.size(24.dp).scale(scale),
+                            )
+                            if (selected) {
+                                Spacer(Modifier.width(8.dp))
+                                Text(t.label, style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onPrimary, maxLines = 1)
+                            }
+                        }
+                    }
                 }
             }
         },
