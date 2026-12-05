@@ -1,5 +1,7 @@
 package app.amend.messenger.ui.screens
 
+import app.amend.messenger.ui.theme.Brand
+
 import androidx.compose.material.icons.Icons
 import app.amend.messenger.ui.components.InfoTitle
 import androidx.compose.material.icons.rounded.Close
@@ -105,7 +107,7 @@ fun InstantCameraScreen(repo: AmendRepository, presetRecipients: List<String>, g
     var editFriends by remember { mutableStateOf(false) }
 
     FullScreenDialog(onDismissRequest = onClose) {
-        Box(Modifier.fillMaxSize().background(Color(0xFF06140E))) {
+        Box(Modifier.fillMaxSize().background(Brand.night)) {
             val s = shot
             if (s == null) {
                 if (hasCamera) {
@@ -200,8 +202,8 @@ fun InstantCameraScreen(repo: AmendRepository, presetRecipients: List<String>, g
                                 }
                             }.padding(horizontal = 24.dp, vertical = 12.dp),
                         ) {
-                            if (sending) CircularProgressIndicator(Modifier.size(20.dp), strokeWidth = 2.dp, color = Color(0xFF1C7A4E))
-                            else Text("Send Instant", color = Color(0xFF1C7A4E), fontSize = 16.sp)
+                            if (sending) CircularProgressIndicator(Modifier.size(20.dp), strokeWidth = 2.dp, color = Brand.moss)
+                            else Text("Send Instant", color = Brand.moss, fontSize = 16.sp)
                         }
                     }
                     Text("Disappears once it's opened, or after 24 hours. Can't be screenshotted.", color = Color.White.copy(alpha = 0.75f), fontSize = 12.sp)
@@ -224,7 +226,7 @@ fun InstantCameraScreen(repo: AmendRepository, presetRecipients: List<String>, g
 @Composable
 private fun InstantChip(label: String, selected: Boolean, onClick: () -> Unit) {
     Box(
-        Modifier.clip(RoundedCornerShape(20.dp)).background(if (selected) Color(0xFF2BB673) else Color.White.copy(alpha = 0.18f))
+        Modifier.clip(RoundedCornerShape(20.dp)).background(if (selected) Brand.leaf else Color.White.copy(alpha = 0.18f))
             .clickable(onClick = onClick).padding(horizontal = 14.dp, vertical = 9.dp),
     ) { Text(label, color = Color.White, fontSize = 14.sp) }
 }
@@ -262,7 +264,7 @@ fun InstantBubble(repo: AmendRepository, message: ChatMessage, textColor: Color)
         }.padding(4.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Box(Modifier.size(44.dp).clip(RoundedCornerShape(12.dp)).background(Color(0xFF2BB673)), contentAlignment = Alignment.Center) {
+        Box(Modifier.size(44.dp).clip(RoundedCornerShape(12.dp)).background(Brand.leaf), contentAlignment = Alignment.Center) {
             if (loading) CircularProgressIndicator(Modifier.size(20.dp), strokeWidth = 2.dp, color = Color.White)
             else Text("📸", fontSize = 22.sp)
         }

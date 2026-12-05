@@ -1,5 +1,8 @@
 package app.amend.messenger.ui.screens
 
+import app.amend.messenger.ui.theme.Brand
+import app.amend.messenger.ui.theme.LocalDark
+
 import app.amend.messenger.util.StepTracker
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedVisibility
@@ -18,6 +21,17 @@ import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.navigationBars
+import androidx.compose.foundation.layout.asPaddingValues
+import androidx.compose.ui.graphics.drawscope.translate
+import androidx.compose.ui.graphics.layer.drawLayer
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.draw.drawWithContent
+import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.ui.draw.shadow
+import androidx.compose.animation.animateContentSize
+import androidx.compose.foundation.border
 import kotlinx.coroutines.launch
 import app.amend.messenger.net.Nip05
 import androidx.compose.foundation.rememberScrollState
@@ -190,23 +204,76 @@ fun HomeScreen(app: AmendApp, repo: AmendRepository, openChat: (String) -> Unit)
     }
     LaunchedEffect(toast) { if (toast != null) { delay(2600); toast = null } }
 
+    val backdrop = androidx.compose.ui.graphics.rememberGraphicsLayer()
+    var contentPos by remember { mutableStateOf(Offset.Zero) }
+    var barPos by remember { mutableStateOf(Offset.Zero) }
     Scaffold(
         containerColor = MaterialTheme.colorScheme.background,
         bottomBar = {
-            NavigationBar(containerColor = MaterialTheme.colorScheme.surface, tonalElevation = 0.dp) {
-                Tab.entries.forEach { t ->
-                    val selected = t == tab
-                    val scale by animateFloatAsState(if (selected) 1.18f else 1f, spring(Spring.DampingRatioMediumBouncy), label = "tabScale")
-                    NavigationBarItem(
-                        selected = selected,
-                        onClick = { if (!selected) { haptics.tick(); tab = t } },
-                        icon = { Icon(t.icon, contentDescription = t.label, Modifier.scale(scale)) },
-                        label = { Text(t.label, style = MaterialTheme.typography.labelMedium) },
-                        colors = NavigationBarItemDefaults.colors(
-                            indicatorColor = MaterialTheme.colorScheme.primaryContainer,
-                            selectedIconColor = MaterialTheme.colorScheme.onPrimaryContainer,
-                        ),
+            // a floating bar of frosted glass: one rounded pill, four separate round buttons; the
+            // chosen one grows to show its name. What scrolls behind it shows through, blurred.
+            val pill = RoundedCornerShape(50)
+            val dark = LocalDark.current
+            val blur = android.os.Build.VERSION.SDK_INT >= 31
+            Box(
+                Modifier.fillMaxWidth().navigationBarsPadding().padding(start = 16.dp, end = 16.dp, top = 6.dp, bottom = 12.dp),
+                contentAlignment = Alignment.Center,
+            ) {
+                Box(
+                    Modifier
+                        .shadow(10.dp, pill, ambientColor = Color.Black.copy(alpha = 0.25f), spotColor = Color.Black.copy(alpha = 0.25f))
+                        .onGloballyPositioned { barPos = it.positionInRoot() },
+                ) {
+                    // the frosted backdrop: the screen behind, blurred (Android 12+)
+                    Box(
+                        Modifier.matchParentSize()
+                            .graphicsLayer {
+                                clip = true; shape = pill
+                                if (blur) renderEffect = androidx.compose.ui.graphics.BlurEffect(26.dp.toPx(), 26.dp.toPx(), androidx.compose.ui.graphics.TileMode.Clamp)
+                            }
+                            .drawBehind {
+                                drawRect(if (dark) Color.Black else Color.White)
+                                translate(contentPos.x - barPos.x, contentPos.y - barPos.y) { drawLayer(backdrop) }
+                            },
                     )
+                    // the glass itself: a light tint, a shine along the top, a bright thin rim
+                    Box(
+                        Modifier.matchParentSize()
+                            .clip(pill)
+                            .background(MaterialTheme.colorScheme.surface.copy(alpha = if (blur) (if (dark) 0.42f else 0.48f) else 0.86f))
+                            .background(Brush.verticalGradient(listOf(Color.White.copy(alpha = if (dark) 0.10f else 0.35f), Color.Transparent)))
+                            .border(1.dp, Brush.verticalGradient(listOf(Color.White.copy(alpha = if (dark) 0.28f else 0.8f), Color.White.copy(alpha = if (dark) 0.06f else 0.25f))), pill),
+                    )
+                    Row(
+                        Modifier.padding(8.dp),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        Tab.entries.forEach { t ->
+                            val selected = t == tab
+                            val scale by animateFloatAsState(if (selected) 1.08f else 1f, spring(Spring.DampingRatioMediumBouncy), label = "tabScale")
+                            Row(
+                                Modifier
+                                    .height(52.dp)
+                                    .clip(pill)
+                                    .background(if (selected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.55f))
+                                    .clickable { if (!selected) { haptics.tick(); tab = t } }
+                                    .animateContentSize(spring(Spring.DampingRatioLowBouncy, Spring.StiffnessMediumLow))
+                                    .padding(horizontal = if (selected) 18.dp else 14.dp),
+                                verticalAlignment = Alignment.CenterVertically,
+                            ) {
+                                Icon(
+                                    t.icon, contentDescription = t.label,
+                                    tint = if (selected) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurface,
+                                    modifier = Modifier.size(24.dp).scale(scale),
+                                )
+                                if (selected) {
+                                    Spacer(Modifier.width(8.dp))
+                                    Text(t.label, style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onPrimary, maxLines = 1)
+                                }
+                            }
+                        }
+                    }
                 }
             }
         },
@@ -224,7 +291,14 @@ fun HomeScreen(app: AmendApp, repo: AmendRepository, openChat: (String) -> Unit)
             }
         },
     ) { padding ->
-        Box(Modifier.fillMaxSize().padding(bottom = padding.calculateBottomPadding())) {
+        Box(
+            Modifier.fillMaxSize()
+                .onGloballyPositioned { contentPos = it.positionInRoot() }
+                .drawWithContent {
+                    backdrop.record { this@drawWithContent.drawContent() }
+                    drawLayer(backdrop)
+                },
+        ) {
             // each tab keeps its scroll position when you switch away and back
             val tabStates = androidx.compose.runtime.saveable.rememberSaveableStateHolder()
             AnimatedContent(
@@ -251,7 +325,7 @@ fun HomeScreen(app: AmendApp, repo: AmendRepository, openChat: (String) -> Unit)
                 Box(
                     Modifier
                         .clip(RoundedCornerShape(50))
-                        .background(Brush.horizontalGradient(listOf(Color(0xFF1C7A4E), Color(0xFF2BB673))))
+                        .background(Brush.horizontalGradient(listOf(Brand.moss, Brand.leaf)))
                         .padding(horizontal = 18.dp, vertical = 10.dp)
                 ) { Text(toast ?: "", color = Color.White, style = MaterialTheme.typography.labelLarge) }
             }
@@ -424,7 +498,7 @@ private fun ChatsTab(repo: AmendRepository, openChat: (String) -> Unit, onScan: 
     var showInstant by remember { mutableStateOf(false) }
     if (showInstant) InstantCameraScreen(repo, presetRecipients = emptyList(), onClose = { showInstant = false })
 
-    LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(bottom = 96.dp)) {
+    LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(bottom = floatingBarSpace() + 72.dp)) {
         item { ChatsHeader(repo, profiles[repo.me], eco.forest.currentProgress, eco.trees.size, onScan, onGrove = { openChat(GROVE_ROUTE) }, onSos = { openChat(SOS_ROUTE) }, onInstant = { showInstant = true }) }
         item { EcosiaSearchBar() }
         item { StoriesTray(repo) }
@@ -500,7 +574,7 @@ private fun ChatsHeader(repo: AmendRepository, me: Profile?, progress: Float, tr
                 lineTo(size.width, size.height); lineTo(0f, size.height); close()
             }
             val night = isNight(hour)
-            drawPath(hill, if (night) Color(0xFF0F2E21) else Color(0xFF66C47A))
+            drawPath(hill, app.amend.messenger.ui.theme.AppThemes.current.look.let { if (night) it.hillNight else it.hillDay })
             if (mood.snow > 0.02f) {
                 drawRect(
                     Color.White.copy(alpha = 0.5f * mood.snow),
@@ -584,7 +658,7 @@ private fun ConversationRow(repo: AmendRepository, c: Conversation, profile: Pro
             Box(
                 Modifier.fillMaxSize().padding(horizontal = 12.dp, vertical = 4.dp)
                     .clip(RoundedCornerShape(22.dp))
-                    .background(if (toRight) Color(0xFF2BB673) else Color(0xFFE5534B))
+                    .background(if (toRight) Brand.leaf else Color(0xFFE5534B))
                     .padding(horizontal = 24.dp),
                 contentAlignment = if (toRight) Alignment.CenterStart else Alignment.CenterEnd,
             ) {
@@ -673,3 +747,8 @@ fun formatTime(epochSeconds: Long): String {
         else -> dt.format(TIME_OLDER)
     }
 }
+
+/** Room to leave at the end of a tab's scrolling content, so nothing stays hidden behind the floating bar. */
+@Composable
+internal fun floatingBarSpace(): androidx.compose.ui.unit.Dp =
+    androidx.compose.foundation.layout.WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding() + 96.dp

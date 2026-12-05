@@ -64,6 +64,9 @@ protocol, so there are no accounts, phone numbers or company servers.
 - **Wear OS** – a forest tile for your watch.
 
 **Feel**
+- **Themes that change the whole app** (Forest, Eid, Puja, Christmas, Halloween, Ocean, Sakura…):
+  backgrounds, cards, bubble shapes, the pattern behind chats, the sky, and gentle effects such as
+  snow, lanterns or petals (off in Efficiency mode, or with one switch).
 - Living sky that follows the real time of day (sunrise, sun/moon arc, stars, clouds) and
   the local weather.
 - Procedural trees that sway, grow with spring physics and shake when tapped.

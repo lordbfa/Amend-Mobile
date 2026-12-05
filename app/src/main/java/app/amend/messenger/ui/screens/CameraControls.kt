@@ -1,5 +1,7 @@
 package app.amend.messenger.ui.screens
 
+import app.amend.messenger.ui.theme.Brand
+
 import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.spring
@@ -77,7 +79,7 @@ fun ShutterButton(enabled: Boolean, onClick: () -> Unit, size: Dp = 80.dp) {
     ) {
         Box(
             Modifier.size(size * inner).clip(CircleShape)
-                .background(Brush.radialGradient(listOf(Color(0xFF5BE39B), Color(0xFF2BB673), Color(0xFF1C9A62))))
+                .background(Brush.radialGradient(listOf(Brand.leafBright, Brand.leaf, Brand.leafDeep)))
                 .graphicsLayer { alpha = if (enabled) 1f else 0.5f },
         )
     }

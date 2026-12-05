@@ -79,6 +79,9 @@ private data class Cloud(val y: Float, val scale: Float, val speed: Float, val o
  */
 @Composable
 fun LivingSky(modifier: Modifier = Modifier, hour: Float = rememberHourOfDay(), energy: Float = 0f, animate: Boolean = true) {
+    // some themes keep the sky dark all day
+    val hour = if (app.amend.messenger.ui.theme.AppThemes.current.look.alwaysNight && !isNight(hour)) 23f else hour
+    @Suppress("UNUSED_VARIABLE") val themeId = app.amend.messenger.ui.theme.AppThemes.current.id // redraw when the theme changes
     val stars = remember { List(60) { Star(Random.nextFloat(), Random.nextFloat() * 0.7f, 0.6f + Random.nextFloat() * 1.6f, Random.nextFloat() * 6.28f) } }
     val clouds = remember { List(4) { Cloud(0.08f + Random.nextFloat() * 0.35f, 0.7f + Random.nextFloat() * 0.8f, 0.4f + Random.nextFloat(), Random.nextFloat()) } }
     val transition = rememberInfiniteTransition(label = "sky")
@@ -104,6 +107,8 @@ fun LivingSky(modifier: Modifier = Modifier, hour: Float = rememberHourOfDay(), 
         }
         drawCelestial(hour)
         clouds.forEach { c -> drawCloud(c, t, night) }
+        // the theme's own sky: its tint and decorations (lights, lanterns, blossoms…)
+        drawThemeSky(night, t)
         }
     })
 }

@@ -1,5 +1,7 @@
 package app.amend.messenger.ui.screens
 
+import app.amend.messenger.ui.theme.Brand
+
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -129,7 +131,7 @@ private fun StatusCard(verified: Boolean, scanResult: Boolean?) {
             Icons.Rounded.GppMaybe, MaterialTheme.colorScheme.error,
             "That QR code belongs to a different account. The person in this chat may not be who they say they are. Don't share anything private until you've checked again.",
         )
-        verified -> Triple(Icons.Rounded.Verified, Color(0xFF2BB673), "Verified ✓ You checked this contact's security code.")
+        verified -> Triple(Icons.Rounded.Verified, Brand.leaf, "Verified ✓ You checked this contact's security code.")
         else -> Triple(Icons.Rounded.GppMaybe, MaterialTheme.colorScheme.onSurfaceVariant, "Not verified yet.")
     }
     GlassCard(Modifier.fillMaxWidth()) {

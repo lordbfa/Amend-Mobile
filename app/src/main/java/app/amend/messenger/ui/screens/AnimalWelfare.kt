@@ -1,5 +1,7 @@
 package app.amend.messenger.ui.screens
 
+import app.amend.messenger.ui.theme.Brand
+
 import android.content.Intent
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.PickVisualMediaRequest
@@ -69,7 +71,7 @@ import app.amend.messenger.ui.components.InfoTitle
 import app.amend.messenger.ui.components.rememberHaptics
 import app.amend.messenger.ui.tr
 
-private val Leaf = Color(0xFF2BB673)
+private val Leaf: androidx.compose.ui.graphics.Color get() = Brand.leaf
 
 private fun newId() = Rand.bytes(8).toHex()
 

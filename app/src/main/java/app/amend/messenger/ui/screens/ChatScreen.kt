@@ -1,5 +1,9 @@
 package app.amend.messenger.ui.screens
 
+import app.amend.messenger.ui.theme.Brand
+import app.amend.messenger.ui.components.themeBubbleShape
+import app.amend.messenger.ui.components.themeWallpaper
+
 import android.Manifest
 import android.content.Context
 import android.content.pm.PackageManager
@@ -230,7 +234,7 @@ fun ChatScreen(repo: AmendRepository, peer: String, onBack: () -> Unit, onOpenCh
         }
     }
 
-    Column(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background).imePadding()) {
+    Column(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background).themeWallpaper(app.amend.messenger.ui.theme.LocalDark.current).imePadding()) {
         // Header with the shared garden growing behind the name
         GardenHeader(
             repo = repo, peer = peer, garden = garden, profileName = repo.displayName(peer),
@@ -428,7 +432,7 @@ fun ChatScreen(repo: AmendRepository, peer: String, onBack: () -> Unit, onOpenCh
                         .clip(CircleShape)
                         .background(
                             if (cancellingVoice) Brush.linearGradient(listOf(Color(0xFFE53935), Color(0xFFFF7043)))
-                            else Brush.linearGradient(listOf(Color(0xFF2BB673), Color(0xFF5BE39B)))
+                            else Brush.linearGradient(listOf(Brand.leaf, Brand.leafBright))
                         )
                         .pointerInput(Unit) {
                             awaitEachGesture {
@@ -490,7 +494,7 @@ fun ChatScreen(repo: AmendRepository, peer: String, onBack: () -> Unit, onOpenCh
                     .bouncy(source)
                     .clip(CircleShape)
                     .background(
-                        if (canSend) Brush.linearGradient(listOf(Color(0xFF2BB673), Color(0xFF5BE39B)))
+                        if (canSend) Brush.linearGradient(listOf(Brand.leaf, Brand.leafBright))
                         else Brush.linearGradient(listOf(Color(0xFF6E8A7C), Color(0xFF6E8A7C)))
                     )
                     .combinedClickable(
@@ -770,7 +774,7 @@ private fun GardenHeader(
                 quadraticTo(size.width * 0.82f, ground - 30f, size.width, ground - 8f)
                 lineTo(size.width, size.height); close()
             }
-            drawPath(hill, if (night) Color(0xFF0F2E21) else Color(0xFF66C47A))
+            drawPath(hill, app.amend.messenger.ui.theme.AppThemes.current.look.let { if (night) it.hillNight else it.hillDay })
             // trees this chat already grew, smaller, behind the one growing now
             val grown = garden.grown.takeLast(5)
             grown.forEachIndexed { i, sp ->
@@ -837,7 +841,7 @@ private fun ProtectionLabel(repo: AmendRepository, peer: String) {
     val state by repo.ratchetState.collectAsStateWithLifecycle()
     val protection = remember(state, peer) { repo.protectionOf(peer) }
     val (text, color) = when (protection) {
-        AmendRepository.Protection.FULL -> "Fully protected" to Color(0xFF2BB673)
+        AmendRepository.Protection.FULL -> "Fully protected" to Brand.leaf
         AmendRepository.Protection.BASIC -> "Not fully protected: their amend doesn't have full protection yet" to MaterialTheme.colorScheme.onSurfaceVariant
         AmendRepository.Protection.UNREACHABLE -> "Can't reach their protection keys right now, so messages to them can't be sent. Try again later." to MaterialTheme.colorScheme.error
         AmendRepository.Protection.OFF -> return
@@ -965,26 +969,22 @@ private fun MessageBubble(
                 .pointerDragToReply(drag, scope) { haptics.tick(); onReply() }
                 .widthIn(max = 300.dp)
                 .onGloballyPositioned { bubblePos = it.positionInRoot() + Offset(it.size.width / 2f, it.size.height / 2f) }
-                .clip(
-                    RoundedCornerShape(
-                        topStart = 22.dp, topEnd = 22.dp,
-                        bottomStart = if (mine) 22.dp else 6.dp, bottomEnd = if (mine) 6.dp else 22.dp,
-                    )
-                )
+                // the bubble's shape comes from the theme (leaf, arch, petal, tag…)
+                .clip(themeBubbleShape(mine))
                 .background(
                     if (unsent) Brush.linearGradient(listOf(MaterialTheme.colorScheme.surfaceVariant, MaterialTheme.colorScheme.surfaceVariant))
-                    else if (scheduled) Brush.linearGradient(listOf(Color(0xFF2BB673).copy(alpha = 0.55f), Color(0xFF1C9A62).copy(alpha = 0.55f)))
-                    else if (message.type == MessageType.LIVE) Brush.linearGradient(listOf(Color(0xFF0C7C96), Color(0xFF2BB673)))
+                    else if (scheduled) Brush.linearGradient(listOf(Brand.leaf.copy(alpha = 0.55f), Brand.leafDeep.copy(alpha = 0.55f)))
+                    else if (message.type == MessageType.LIVE) Brush.linearGradient(listOf(Color(0xFF0C7C96), Brand.leaf))
                     else if (message.type == MessageType.SOS) {
-                        if (message.cardId == "stop") Brush.linearGradient(listOf(Color(0xFF1C7A4E), Color(0xFF2BB673)))
+                        if (message.cardId == "stop") Brush.linearGradient(listOf(Brand.moss, Brand.leaf))
                         else Brush.linearGradient(listOf(Color(0xFFE53935), Color(0xFF7F0000)))
                     }
                     else if (message.type == MessageType.VIDEO && mediaKind != app.amend.messenger.data.MediaKind.CLIP) Brush.linearGradient(listOf(Color.Transparent, Color.Transparent))
                     // stickers float on their own, without a bubble
                     else if (mediaKind == app.amend.messenger.data.MediaKind.STICKER && !(fromStranger && !strangerRevealed)) Brush.linearGradient(listOf(Color.Transparent, Color.Transparent))
-                    else if (message.type == MessageType.ECO_CARD) Brush.linearGradient(listOf(Color(0xFF1C7A4E), Color(0xFF2BB673), Color(0xFF4FC3F7)))
-                    else if (mine) Brush.linearGradient(listOf(Color(0xFF2BB673), Color(0xFF1C9A62)))
-                    else Brush.linearGradient(listOf(if (dark) Color(0xFF1B3A2D) else Color.White, if (dark) Color(0xFF16352A) else Color(0xFFF1F8F3)))
+                    else if (message.type == MessageType.ECO_CARD) Brush.linearGradient(listOf(Brand.moss, Brand.leaf, Color(0xFF4FC3F7)))
+                    else if (mine) Brush.linearGradient(listOf(Brand.leaf, Brand.leafDeep))
+                    else Brush.linearGradient(listOf(if (dark) Brand.deepest else MaterialTheme.colorScheme.surface, if (dark) Brand.deeper else if (app.amend.messenger.ui.theme.AppThemes.current.isDefault) Color(0xFFF1F8F3) else MaterialTheme.colorScheme.surfaceContainerHigh))
                 )
                 .combinedClickable(
                     onClick = {},
@@ -1271,7 +1271,7 @@ private fun EcoCardContent(repo: AmendRepository, message: ChatMessage) {
                 },
                 enabled = doneToday == null,
                 shape = RoundedCornerShape(14.dp),
-                colors = ButtonDefaults.buttonColors(containerColor = Color.White, contentColor = Color(0xFF1C7A4E)),
+                colors = ButtonDefaults.buttonColors(containerColor = Color.White, contentColor = Brand.moss),
                 modifier = Modifier.onGloballyPositioned { pos = it.positionInRoot() + Offset(it.size.width / 2f, it.size.height / 2f) },
             ) { Text(if (doneToday == c.id) "Done ✓" else if (doneToday != null) "Already did one today" else "I did it too!") }
         }

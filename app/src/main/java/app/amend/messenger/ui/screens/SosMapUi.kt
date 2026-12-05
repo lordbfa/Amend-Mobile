@@ -1,5 +1,7 @@
 package app.amend.messenger.ui.screens
 
+import app.amend.messenger.ui.theme.Brand
+
 import android.Manifest
 import android.content.Context
 import android.graphics.Bitmap
@@ -255,7 +257,7 @@ private fun SosCard(repo: AmendRepository, tab: Int, onTab: (Int) -> Unit, openS
                     Text(
                         label,
                         fontWeight = FontWeight.Bold, fontSize = 17.sp,
-                        color = if (on && i == 0) SosRedBottom else if (on) Color(0xFF1C7A4E) else Color(0xFF5F6670),
+                        color = if (on && i == 0) SosRedBottom else if (on) Brand.moss else Color(0xFF5F6670),
                     )
                 }
             }

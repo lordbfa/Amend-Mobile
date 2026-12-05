@@ -1,5 +1,7 @@
 package app.amend.messenger.ui.components
 
+import app.amend.messenger.ui.theme.Brand
+
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.animateContentSize
 import androidx.compose.animation.core.animateDpAsState
@@ -61,7 +63,7 @@ fun FloatingSection(
     val turn by animateFloatAsState(if (open) 180f else 0f, label = "arrow")
     val lift by animateDpAsState(if (open) 4.dp else 12.dp, label = "lift")
     GlassCard(
-        modifier.fillMaxWidth().shadow(lift, RoundedCornerShape(24.dp), ambientColor = Color(0x662BB673), spotColor = Color(0x662BB673)),
+        modifier.fillMaxWidth().shadow(lift, RoundedCornerShape(24.dp), ambientColor = Brand.leaf.copy(alpha = 0.400f), spotColor = Brand.leaf.copy(alpha = 0.400f)),
     ) {
         Column(Modifier.fillMaxWidth().animateContentSize()) {
             Row(

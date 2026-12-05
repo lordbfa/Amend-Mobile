@@ -1,5 +1,7 @@
 package app.amend.messenger.ui.screens
 
+import app.amend.messenger.ui.theme.Brand
+
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.animation.core.RepeatMode
@@ -57,7 +59,7 @@ fun MeshCard() {
                             else -> "Connected to ${ui.peers} phone" + if (ui.peers == 1) "" else "s"
                         },
                         style = MaterialTheme.typography.bodySmall,
-                        color = if (ui.enabled && ui.running) Color(0xFF2BB673) else MaterialTheme.colorScheme.onSurfaceVariant,
+                        color = if (ui.enabled && ui.running) Brand.leaf else MaterialTheme.colorScheme.onSurfaceVariant,
                     )
                 }
                 Switch(checked = ui.enabled, onCheckedChange = { on ->
@@ -99,7 +101,7 @@ private fun Radar(running: Boolean, peers: Int) {
     val p by t.animateFloat(0f, 1f, infiniteRepeatable(tween(1800), RepeatMode.Restart), label = "p")
     Box(Modifier.size(44.dp)) {
         Canvas(Modifier.size(44.dp)) {
-            val c = Color(0xFF2BB673)
+            val c = Brand.leaf
             drawCircle(c.copy(alpha = 0.15f))
             if (running) {
                 repeat(2) { i ->

@@ -1,5 +1,7 @@
 package app.amend.messenger.ui.screens
 
+import app.amend.messenger.ui.theme.Brand
+
 import android.Manifest
 import app.amend.messenger.ui.components.InfoTitle
 import android.content.Context
@@ -257,7 +259,7 @@ fun WeatherCard(repo: AmendRepository) {
                 s.riverNow?.let { MiniStat("🏞️", "%.0f m³/s".format(Locale.US, it), "river") }
             }
             if (alerts.isEmpty()) {
-                Text("No warnings for your area right now.", style = MaterialTheme.typography.bodyMedium, color = Color(0xFF2BB673))
+                Text("No warnings for your area right now.", style = MaterialTheme.typography.bodyMedium, color = Brand.leaf)
             } else {
                 alerts.forEach { AlertRow(it) }
                 Button(
@@ -284,7 +286,7 @@ fun WeatherCard(repo: AmendRepository) {
 @Composable
 private fun AqiBadge(aqi: Int) {
     val color = when {
-        aqi <= 50 -> Color(0xFF2BB673)
+        aqi <= 50 -> Brand.leaf
         aqi <= 100 -> Color(0xFFF9A825)
         aqi <= 150 -> Color(0xFFFF7043)
         aqi <= 200 -> Color(0xFFE53935)
@@ -521,7 +523,7 @@ fun EcoMapScreen(repo: AmendRepository, startPlanting: Boolean, onBack: () -> Un
                 modifier = Modifier.size(48.dp).clip(CircleShape).background(MaterialTheme.colorScheme.surface),
             ) { Icon(Icons.Rounded.MyLocation, contentDescription = "My location") }
             Row(
-                Modifier.clip(RoundedCornerShape(28.dp)).background(Brush.linearGradient(listOf(Color(0xFF1C9A62), Color(0xFF2BB673))))
+                Modifier.clip(RoundedCornerShape(28.dp)).background(Brush.linearGradient(listOf(Brand.leafDeep, Brand.leaf)))
                     .clickable {
                         // eco map posts are public (photo + place): not for under-18s
                         if (app.amend.messenger.util.AgeCheck.shielded) {
@@ -643,8 +645,8 @@ private fun ReportSheet(repo: AmendRepository, r: EcoReport, onClose: () -> Unit
             style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
         when {
-            r.cleaned -> Text("Cleaned up — thank you, everyone!", color = Color(0xFF2BB673), fontWeight = FontWeight.SemiBold)
-            r.treeConfirmed -> Text("Confirmed real tree", color = Color(0xFF2BB673), fontWeight = FontWeight.SemiBold)
+            r.cleaned -> Text("Cleaned up — thank you, everyone!", color = Brand.leaf, fontWeight = FontWeight.SemiBold)
+            r.treeConfirmed -> Text("Confirmed real tree", color = Brand.leaf, fontWeight = FontWeight.SemiBold)
         }
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             if (!mine) {

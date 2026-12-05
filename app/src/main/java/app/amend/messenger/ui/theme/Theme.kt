@@ -14,6 +14,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.luminance
+import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.Font
 import androidx.compose.ui.text.font.FontFamily
@@ -94,16 +95,16 @@ private val AmendType = Typography(
     bodySmall = TextStyle(fontSize = 12.sp, lineHeight = 16.sp),
 )
 
-private val AmendShapes = Shapes(
-    small = RoundedCornerShape(12.dp),
-    medium = RoundedCornerShape(20.dp),
-    large = RoundedCornerShape(28.dp),
+private fun shapesFor(look: ThemeLook) = Shapes(
+    small = RoundedCornerShape(look.corner * 0.6f),
+    medium = RoundedCornerShape(look.corner),
+    large = RoundedCornerShape(look.corner * 1.4f),
 )
 
 /**
- * A selectable colour theme. Only the accent colours change — the layout, type,
- * shapes, backgrounds and Efficiency mode stay exactly the same, so every screen
- * keeps working and only the mood of the colours shifts.
+ * A selectable theme. Besides its accent colours it carries a [look]: backgrounds, corner
+ * shapes, message bubbles, cards, the pattern behind chats, what drifts over the app and how
+ * the sky looks — so the whole interface changes with it.
  */
 class AppTheme(
     val id: String,
@@ -114,32 +115,44 @@ class AppTheme(
     val secondary: Color,
     val tertiary: Color,
     val isDefault: Boolean = false,
+    val look: ThemeLook = Looks.forest,
 )
 
 object AppThemes {
     val all = listOf(
         AppTheme("forest", "Forest", "🌿", Palette.Moss, Palette.LeafBright, Palette.Sun, Palette.Sky, isDefault = true),
-        AppTheme("halloween", "Halloween", "🎃", Color(0xFFD9540B), Color(0xFFFF7A1A), Color(0xFF8E44AD), Color(0xFF66BB6A)),
-        AppTheme("eid", "Eid", "🌙", Color(0xFF117A5B), Color(0xFF3FD9A0), Color(0xFFCBA14B), Color(0xFF66D1C4)),
-        AppTheme("puja", "Puja", "🪷", Color(0xFFC0392B), Color(0xFFFF6F6B), Color(0xFFE2B007), Color(0xFFEF6C9A)),
-        AppTheme("christmas", "Christmas", "🎄", Color(0xFF1B7a3d), Color(0xFF53D07E), Color(0xFFD7263D), Color(0xFFE8B923)),
-        AppTheme("newyear", "New Year", "🎆", Color(0xFF8E44AD), Color(0xFFC792EA), Color(0xFFE2B007), Color(0xFF4FC3F7)),
-        AppTheme("sakura", "Sakura", "🌸", Color(0xFFD6468A), Color(0xFFFF9EC4), Color(0xFF8E7CC3), Color(0xFF7FD1AE)),
-        AppTheme("ocean", "Ocean", "🌊", Color(0xFF0C7C96), Color(0xFF34D0E6), Color(0xFF3FB6A8), Color(0xFF6C8EF5)),
-        AppTheme("sunset", "Sunset", "🌅", Color(0xFFD85A3A), Color(0xFFFF9166), Color(0xFFE85C8A), Color(0xFFF2B33D)),
-        AppTheme("autumn", "Autumn", "🍂", Color(0xFFB5641E), Color(0xFFF2A65A), Color(0xFFCE7B3C), Color(0xFF7BA05B)),
-        AppTheme("lavender", "Lavender", "💜", Color(0xFF6C4FB3), Color(0xFFB79CF0), Color(0xFFE48FC4), Color(0xFF7FB7E8)),
-        AppTheme("midnight", "Midnight", "🌌", Color(0xFF3B5BD9), Color(0xFF7D9BFF), Color(0xFF9B7BE0), Color(0xFF45C7C0)),
-        AppTheme("rose", "Rosé", "🌹", Color(0xFFC0325B), Color(0xFFFF88A6), Color(0xFFCE8E4C), Color(0xFF8E7CC3)),
-        AppTheme("mono", "Graphite", "⚫", Color(0xFF4A4A4A), Color(0xFFB8C0BC), Color(0xFF8A8F8C), Color(0xFF6E8F7E)),
+        AppTheme("halloween", "Halloween", "🎃", Color(0xFFD9540B), Color(0xFFFF7A1A), Color(0xFF8E44AD), Color(0xFF66BB6A), look = Looks.halloween),
+        AppTheme("eid", "Eid", "🌙", Color(0xFF117A5B), Color(0xFF3FD9A0), Color(0xFFCBA14B), Color(0xFF66D1C4), look = Looks.eid),
+        AppTheme("puja", "Puja", "🪷", Color(0xFFC0392B), Color(0xFFFF6F6B), Color(0xFFE2B007), Color(0xFFEF6C9A), look = Looks.puja),
+        AppTheme("christmas", "Christmas", "🎄", Color(0xFF1B7a3d), Color(0xFF53D07E), Color(0xFFD7263D), Color(0xFFE8B923), look = Looks.christmas),
+        AppTheme("newyear", "New Year", "🎆", Color(0xFF8E44AD), Color(0xFFC792EA), Color(0xFFE2B007), Color(0xFF4FC3F7), look = Looks.newYear),
+        AppTheme("sakura", "Sakura", "🌸", Color(0xFFD6468A), Color(0xFFFF9EC4), Color(0xFF8E7CC3), Color(0xFF7FD1AE), look = Looks.sakura),
+        AppTheme("ocean", "Ocean", "🌊", Color(0xFF0C7C96), Color(0xFF34D0E6), Color(0xFF3FB6A8), Color(0xFF6C8EF5), look = Looks.ocean),
+        AppTheme("sunset", "Sunset", "🌅", Color(0xFFD85A3A), Color(0xFFFF9166), Color(0xFFE85C8A), Color(0xFFF2B33D), look = Looks.sunset),
+        AppTheme("autumn", "Autumn", "🍂", Color(0xFFB5641E), Color(0xFFF2A65A), Color(0xFFCE7B3C), Color(0xFF7BA05B), look = Looks.autumn),
+        AppTheme("lavender", "Lavender", "💜", Color(0xFF6C4FB3), Color(0xFFB79CF0), Color(0xFFE48FC4), Color(0xFF7FB7E8), look = Looks.lavender),
+        AppTheme("midnight", "Midnight", "🌌", Color(0xFF3B5BD9), Color(0xFF7D9BFF), Color(0xFF9B7BE0), Color(0xFF45C7C0), look = Looks.midnight),
+        AppTheme("rose", "Rosé", "🌹", Color(0xFFC0325B), Color(0xFFFF88A6), Color(0xFFCE8E4C), Color(0xFF8E7CC3), look = Looks.rose),
+        AppTheme("mono", "Graphite", "⚫", Color(0xFF4A4A4A), Color(0xFFB8C0BC), Color(0xFF8A8F8C), Color(0xFF6E8F7E), look = Looks.graphite),
     )
 
     private const val PREFS = "amend_theme"
     private var currentId by androidx.compose.runtime.mutableStateOf("forest")
+
+    /** Drifting theme effects (snow, petals, lanterns…). Efficiency mode turns them off too. */
+    var effects by androidx.compose.runtime.mutableStateOf(true)
+        private set
+
+    fun setEffects(context: android.content.Context, on: Boolean) {
+        effects = on
+        context.getSharedPreferences(PREFS, android.content.Context.MODE_PRIVATE).edit().putBoolean("effects", on).apply()
+    }
     val current: AppTheme get() = all.firstOrNull { it.id == currentId } ?: all[0]
 
     fun load(context: android.content.Context) {
-        currentId = context.getSharedPreferences(PREFS, android.content.Context.MODE_PRIVATE).getString("id", "forest") ?: "forest"
+        val prefs = context.getSharedPreferences(PREFS, android.content.Context.MODE_PRIVATE)
+        currentId = prefs.getString("id", "forest") ?: "forest"
+        effects = prefs.getBoolean("effects", true)
     }
 
     fun select(context: android.content.Context, id: String) {
@@ -162,19 +175,40 @@ fun AmendTheme(efficiency: Boolean = false, liteMotion: Boolean = false, content
         val colors = if (theme.isDefault) base else {
             val accent = if (dark) theme.accentDark else theme.accentLight
             val onAccent = if (accent.luminance() > 0.5f) Color(0xFF0B130E) else Color.White
+            val look = theme.look
+            // the whole palette follows the theme: backgrounds, surfaces, text and outlines
+            val bg = if (dark) look.darkBg else look.lightBg
+            val surface = if (dark) look.darkSurface else look.lightSurface
+            val ink = if (dark) lerp(Color(0xFFF3F3F3), accent, 0.08f) else lerp(Color(0xFF141414), accent, 0.22f)
+            val inkSoft = if (dark) lerp(Color(0xFFB4B4B4), accent, 0.28f) else lerp(Color(0xFF4A4A4A), accent, 0.30f)
             base.copy(
                 primary = accent,
                 onPrimary = onAccent,
-                primaryContainer = androidx.compose.ui.graphics.lerp(base.surface, accent, 0.30f),
-                onPrimaryContainer = base.onSurface,
+                primaryContainer = lerp(surface, accent, 0.30f),
+                onPrimaryContainer = ink,
                 secondary = theme.secondary,
                 tertiary = theme.tertiary,
+                background = bg,
+                onBackground = ink,
+                surface = surface,
+                onSurface = ink,
+                surfaceVariant = lerp(surface, accent, if (dark) 0.14f else 0.10f),
+                onSurfaceVariant = inkSoft,
+                outline = lerp(surface, accent, 0.45f),
+                outlineVariant = lerp(surface, accent, 0.25f),
+                surfaceContainer = lerp(surface, accent, 0.06f),
+                surfaceContainerHigh = lerp(surface, accent, 0.09f),
+                surfaceContainerHighest = lerp(surface, accent, 0.12f),
+                surfaceContainerLow = lerp(bg, surface, 0.6f),
+                surfaceContainerLowest = bg,
+                inverseSurface = ink,
+                inverseOnSurface = surface,
             )
         }
         MaterialTheme(
             colorScheme = colors,
             typography = AmendType,
-            shapes = AmendShapes,
+            shapes = shapesFor(theme.look),
         ) {
             // Text and icons outside a Surface/Scaffold (e.g. full-screen pages) follow the theme too,
             // so they flip to light text in dark mode.

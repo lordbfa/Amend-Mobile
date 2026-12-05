@@ -1,5 +1,7 @@
 package app.amend.messenger.ui.screens
 
+import app.amend.messenger.ui.theme.Brand
+
 import android.content.ActivityNotFoundException
 import android.content.Context
 import android.content.Intent
@@ -117,7 +119,7 @@ fun EcosiaSearchBar(modifier: Modifier = Modifier) {
             }
             if (query.isNotBlank()) {
                 Box(
-                    Modifier.clip(RoundedCornerShape(18.dp)).background(Color(0xFF2BB673))
+                    Modifier.clip(RoundedCornerShape(18.dp)).background(Brand.leaf)
                         .clickable { search() }.padding(horizontal = 14.dp, vertical = 8.dp),
                 ) {
                     Text("Search", color = Color.White, style = MaterialTheme.typography.labelLarge)

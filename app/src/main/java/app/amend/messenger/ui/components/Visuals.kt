@@ -1,5 +1,7 @@
 package app.amend.messenger.ui.components
 
+import app.amend.messenger.ui.theme.Brand
+
 import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.RepeatMode
 import androidx.compose.animation.core.animateFloat
@@ -26,6 +28,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
@@ -97,8 +100,8 @@ fun GardenBadge(garden: Garden, modifier: Modifier = Modifier) {
     Box(
         modifier
             .clip(CircleShape)
-            .background(if (dark) Color(0xFF0D2219) else Color.White)
-            .border(1.5.dp, Color(0xFF2BB673), CircleShape)
+            .background(if (dark) Brand.nightSurface else Color.White)
+            .border(1.5.dp, Brand.leaf, CircleShape)
     ) {
         Canvas(Modifier.fillMaxSize().padding(2.dp)) {
             drawTree(garden.species, garden.progress, garden.seed[1].toInt(), Offset(size.width / 2, size.height * 0.92f), size.height * 1.4f, sway * 0.6f, night = dark)
@@ -118,16 +121,58 @@ fun rememberSway(periodMs: Int = 3200): androidx.compose.runtime.State<Float> {
     )
 }
 
-/** Frosted card used across amend. */
+/** The card used across amend. Its corners, border and trim follow the theme's card style. */
 @Composable
 fun GlassCard(modifier: Modifier = Modifier, tint: Color = Color.Unspecified, content: @Composable BoxScope.() -> Unit) {
     val dark = LocalDark.current
-    val bg = if (tint != Color.Unspecified) tint else if (dark) Color(0xCC0D2219) else Color(0xE6FFFFFF)
+    val theme = app.amend.messenger.ui.theme.AppThemes.current
+    val look = theme.look
+    val shape = RoundedCornerShape(look.corner + 4.dp)
+    val surface = MaterialTheme.colorScheme.surface
+    val bg = if (tint != Color.Unspecified) tint else when {
+        theme.isDefault -> if (dark) Brand.nightSurface.copy(alpha = 0.800f) else Color(0xE6FFFFFF)
+        look.card == app.amend.messenger.ui.theme.CardStyle.SOFT -> androidx.compose.ui.graphics.lerp(surface, Brand.leaf, if (dark) 0.10f else 0.07f)
+        else -> surface.copy(alpha = if (dark) 0.88f else 0.94f)
+    }
+    val edge = when (look.card) {
+        app.amend.messenger.ui.theme.CardStyle.OUTLINED -> Modifier.border(1.5.dp, Brand.leaf.copy(alpha = if (dark) 0.45f else 0.35f), shape)
+        app.amend.messenger.ui.theme.CardStyle.FRAMED -> Modifier
+            .border(1.5.dp, look.ornament.copy(alpha = 0.65f), shape)
+            .drawWithContent {
+                drawContent()
+                // a second, finer frame inside the first, like a festive card
+                val inset = 4.dp.toPx()
+                drawRoundRect(
+                    look.ornament.copy(alpha = 0.35f), topLeft = Offset(inset, inset),
+                    size = androidx.compose.ui.geometry.Size(size.width - inset * 2, size.height - inset * 2),
+                    cornerRadius = androidx.compose.ui.geometry.CornerRadius((look.corner + 4.dp).toPx() - inset),
+                    style = androidx.compose.ui.graphics.drawscope.Stroke(1.dp.toPx()),
+                )
+            }
+        app.amend.messenger.ui.theme.CardStyle.SOFT -> Modifier
+        app.amend.messenger.ui.theme.CardStyle.SNOWCAP -> Modifier
+            .border(1.dp, Brand.leaf.copy(alpha = if (dark) 0.25f else 0.18f), shape)
+            .drawWithContent {
+                drawContent()
+                // a little snow resting on the top edge
+                val h = 5.dp.toPx()
+                val snow = androidx.compose.ui.graphics.Path().apply {
+                    moveTo(0f, 0f); lineTo(size.width, 0f); lineTo(size.width, h * 0.6f)
+                    var x = size.width
+                    var k = 0
+                    while (x > 0f) { val step = size.width / 9f; relativeQuadraticTo(-step / 2, if (k % 2 == 0) h * 1.2f else h * 0.5f, -step, 0f); x -= step; k++ }
+                    close()
+                }
+                drawPath(snow, if (dark) Color(0xEEF4F8FC) else Color(0xFFFFFFFF))
+                drawPath(snow, Color(0x22000000), style = androidx.compose.ui.graphics.drawscope.Stroke(0.6.dp.toPx()))
+            }
+        app.amend.messenger.ui.theme.CardStyle.GLASS -> Modifier.border(1.dp, if (dark) Brand.leaf.copy(alpha = 0.200f) else Brand.leaf.copy(alpha = 0.133f), shape)
+    }
     Box(
         modifier
-            .clip(RoundedCornerShape(24.dp))
+            .clip(shape)
             .background(bg)
-            .border(1.dp, if (dark) Color(0x332BB673) else Color(0x222BB673), RoundedCornerShape(24.dp)),
+            .then(edge),
         content = content,
     )
 }
@@ -153,7 +198,7 @@ fun MyceliumNetwork(statuses: List<RelayStatus>, modifier: Modifier = Modifier) 
                 val a = -PI / 2 + 2 * PI * i / n
                 val p = Offset(c.x + radius * cos(a).toFloat(), c.y + radius * sin(a).toFloat())
                 val col = when (s.state) {
-                    RelayState.ONLINE -> Color(0xFF5BE39B)
+                    RelayState.ONLINE -> Brand.leafBright
                     RelayState.CONNECTING -> Color(0xFFFFC145)
                     RelayState.ERROR -> Color(0xFFFF7A7A)
                     RelayState.OFFLINE -> Color(0xFF6E8A7C)
@@ -175,8 +220,8 @@ fun MyceliumNetwork(statuses: List<RelayStatus>, modifier: Modifier = Modifier) 
                 drawCircle(col.copy(alpha = 0.25f), 16.dp.toPx() * (if (s.state == RelayState.ONLINE) pulse else 1f), p)
                 drawCircle(col, 8.dp.toPx(), p)
             }
-            drawCircle(Brush.radialGradient(listOf(Color(0xFF5BE39B), Color(0xFF1C7A4E)), c, 26.dp.toPx()), 24.dp.toPx() * pulse, c)
-            drawCircle(if (dark) Color(0xFF06140E) else Color.White, 12.dp.toPx(), c)
+            drawCircle(Brush.radialGradient(listOf(Brand.leafBright, Brand.moss), c, 26.dp.toPx()), 24.dp.toPx() * pulse, c)
+            drawCircle(if (dark) Brand.night else Color.White, 12.dp.toPx(), c)
         }
         Text("you", Modifier.align(Alignment.Center), color = labelColor, fontSize = 10.sp, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center)
     }

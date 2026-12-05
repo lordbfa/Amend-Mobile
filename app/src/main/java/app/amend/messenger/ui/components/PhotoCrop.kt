@@ -1,5 +1,7 @@
 package app.amend.messenger.ui.components
 
+import app.amend.messenger.ui.theme.Brand
+
 import android.graphics.Bitmap
 import android.graphics.Rect
 import android.net.Uri
@@ -133,7 +135,7 @@ fun PhotoCropDialog(uri: Uri, onDone: (String) -> Unit, onCancel: () -> Unit) {
                                 addOval(androidx.compose.ui.geometry.Rect(0f, 0f, s, s))
                             }
                             drawPath(scrim, Color.Black.copy(alpha = 0.55f))
-                            drawCircle(Color(0xFF5BE39B), s / 2f - 2.dp.toPx(), Offset(s / 2, s / 2), style = Stroke(3.dp.toPx()))
+                            drawCircle(Brand.leafBright, s / 2f - 2.dp.toPx(), Offset(s / 2, s / 2), style = Stroke(3.dp.toPx()))
                         }
                     }
                 }
@@ -207,7 +209,7 @@ fun PhotoPickerAvatar(
             LeafAvatar(pubkey, preview, size)
             Box(
                 Modifier.align(Alignment.BottomEnd).padding(2.dp).clip(androidx.compose.foundation.shape.CircleShape)
-                    .background(Color(0xFF2BB673)).padding(6.dp)
+                    .background(Brand.leaf).padding(6.dp)
             ) { Text("📷") }
         }
         if (picture.isNotEmpty()) {

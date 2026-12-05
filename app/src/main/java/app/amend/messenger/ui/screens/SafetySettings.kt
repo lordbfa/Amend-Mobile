@@ -1,5 +1,7 @@
 package app.amend.messenger.ui.screens
 
+import app.amend.messenger.ui.theme.Brand
+
 import android.Manifest
 import app.amend.messenger.ui.components.InfoTitle
 import android.content.Intent
@@ -232,7 +234,7 @@ fun SafetyCard(repo: AmendRepository) {
 private fun CheckRow(label: String, ok: Boolean, action: String?, onAction: () -> Unit) {
     Row(verticalAlignment = Alignment.CenterVertically) {
         Box(
-            Modifier.size(22.dp).clip(CircleShape).background(if (ok) Color(0xFF2BB673) else Color(0xFFE53935)),
+            Modifier.size(22.dp).clip(CircleShape).background(if (ok) Brand.leaf else Color(0xFFE53935)),
             contentAlignment = Alignment.Center,
         ) { Text(if (ok) "✓" else "!", color = Color.White, style = MaterialTheme.typography.labelMedium) }
         Spacer(Modifier.width(10.dp))

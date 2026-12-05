@@ -24,6 +24,11 @@ enum class IconPhase(val alias: String) {
     EVENING("app.amend.messenger.IconEvening"), // light grey (golden hour / early morning)
     DUSK("app.amend.messenger.IconDusk"),     // grey
     NIGHT("app.amend.messenger.IconNight"),   // dark forest
+    // festivals, which take over while they last (util/Festivals.kt)
+    CHRISTMAS("app.amend.messenger.IconChristmas"),
+    EID("app.amend.messenger.IconEid"),
+    PUJA("app.amend.messenger.IconPuja"),
+    NEW_YEAR("app.amend.messenger.IconNewYear"),
 }
 
 /** Sunrise and sunset (local time, minutes after midnight) for a place and date — NOAA's simplified solar equations. */
@@ -93,7 +98,14 @@ object DynamicIcon {
 
     /** Switches the launcher icon if the time of day has moved on. Cheap to call often. */
     fun update(c: Context) {
-        val want = if (isEnabled(c)) currentPhase(c) else IconPhase.NIGHT
+        val festival = Festivals.now(c)
+        val want = when (festival) {
+            Festival.CHRISTMAS -> IconPhase.CHRISTMAS
+            Festival.EID -> IconPhase.EID
+            Festival.PUJA -> IconPhase.PUJA
+            Festival.NEW_YEAR -> IconPhase.NEW_YEAR
+            null -> if (isEnabled(c)) currentPhase(c) else IconPhase.NIGHT
+        }
         val p = prefs(c)
         if (p.getString("phase", null) == want.name && aliasEnabled(c, want)) return
         val pm = c.packageManager
@@ -125,6 +137,8 @@ object DynamicIcon {
 
 class IconWorker(context: Context, params: WorkerParameters) : CoroutineWorker(context, params) {
     override suspend fun doWork(): Result {
+        // festival themes start and end on their own, even if amend isn't opened that day
+        runCatching { Festivals.apply(applicationContext) }
         runCatching { DynamicIcon.update(applicationContext) }
         return Result.success()
     }

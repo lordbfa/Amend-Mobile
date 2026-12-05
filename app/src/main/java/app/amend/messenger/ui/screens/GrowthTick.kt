@@ -1,5 +1,7 @@
 package app.amend.messenger.ui.screens
 
+import app.amend.messenger.ui.theme.Brand
+
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.RepeatMode
@@ -51,7 +53,7 @@ import app.amend.messenger.data.MessageStatus
  */
 
 private val SENDING_COLOR = Color(0xFF9AA5A0)
-private val SENT_COLOR = Color(0xFF2BB673)
+private val SENT_COLOR: androidx.compose.ui.graphics.Color get() = Brand.leaf
 private val DELIVERED_COLOR = Color(0xFF0F6B3A)
 private val SEEN_COLOR = Color(0xFF1E88E5)
 private val FAILED_COLOR = Color(0xFFD32F2F)

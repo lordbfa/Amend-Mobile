@@ -1,5 +1,7 @@
 package app.amend.messenger.ui.screens
 
+import app.amend.messenger.ui.theme.Brand
+
 import android.annotation.SuppressLint
 import android.content.Context
 import android.graphics.SurfaceTexture
@@ -379,7 +381,7 @@ fun RecordingBar(recorder: VoiceRecorder, cancelling: Boolean, modifier: Modifie
                 val phase = kotlin.math.sin((elapsed / 90.0 + i) * 0.9).toFloat() * 0.25f + 0.75f
                 val h = max(3.dp.toPx(), size.height * level * phase)
                 drawRoundRect(
-                    Color(0xFF2BB673),
+                    Brand.leaf,
                     topLeft = Offset(i * w * 1.6f, (size.height - h) / 2f),
                     size = Size(w, h), cornerRadius = CornerRadius(w / 2, w / 2),
                 )
@@ -429,7 +431,7 @@ fun VideoBubble(repo: AmendRepository, message: ChatMessage) {
 
     Box(Modifier.size(210.dp), contentAlignment = Alignment.Center) {
         Box(
-            Modifier.size(200.dp).clip(CircleShape).background(Color(0xFF0D2219)).clickable {
+            Modifier.size(200.dp).clip(CircleShape).background(Brand.nightSurface).clickable {
                 haptics.tap()
                 val f = file
                 if (f == null) {
@@ -484,7 +486,7 @@ fun VideoBubble(repo: AmendRepository, message: ChatMessage) {
             val stroke = 3.dp.toPx()
             drawArc(Color(0x33FFFFFF), -90f, 360f, false, Offset(stroke, stroke), Size(size.width - 2 * stroke, size.height - 2 * stroke), style = Stroke(stroke))
             if (progress > 0f) {
-                drawArc(Color(0xFF5BE39B), -90f, 360f * progress, false, Offset(stroke, stroke), Size(size.width - 2 * stroke, size.height - 2 * stroke), style = Stroke(stroke, cap = StrokeCap.Round))
+                drawArc(Brand.leafBright, -90f, 360f * progress, false, Offset(stroke, stroke), Size(size.width - 2 * stroke, size.height - 2 * stroke), style = Stroke(stroke, cap = StrokeCap.Round))
             }
         }
         Text(
@@ -607,7 +609,7 @@ fun VideoRecorderScreen(onDone: (File, Long, Int, Int) -> Unit, onClose: () -> U
         onClose()
     }
 
-    androidx.compose.foundation.layout.BoxWithConstraints(Modifier.fillMaxSize().background(Color(0xFF06140E))) {
+    androidx.compose.foundation.layout.BoxWithConstraints(Modifier.fillMaxSize().background(Brand.night)) {
         // Size the round preview to the screen: phones, big phones, tablets and landscape
         val ring = minOf(maxWidth * 0.78f, maxHeight * 0.46f, 460.dp)
         Column(
