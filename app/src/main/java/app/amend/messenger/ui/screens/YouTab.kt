@@ -618,6 +618,20 @@ private fun ThemeCard() {
                 }
             }
             Spacer(Modifier.height(12.dp))
+            var festivals by remember { mutableStateOf(app.amend.messenger.util.Festivals.isEnabled(context)) }
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Column(Modifier.weight(1f)) {
+                    InfoTitle(
+                        "Celebrate festivals",
+                        info = "At Christmas, Eid, Durga Puja and New Year, amend switches to that festival's theme and gives its icon a festive touch, then goes back to your own theme when the festival is over. It happens by itself every year, worked out on your phone. If you pick another theme during a festival, amend leaves it alone.",
+                        style = MaterialTheme.typography.bodyMedium,
+                    )
+                }
+                androidx.compose.material3.Switch(
+                    checked = festivals,
+                    onCheckedChange = { festivals = it; haptics.tick(); app.amend.messenger.util.Festivals.setEnabled(context, it) },
+                )
+            }
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Text("Theme effects (snow, petals, lanterns…)", style = MaterialTheme.typography.bodyMedium, modifier = Modifier.weight(1f))
                 androidx.compose.material3.Switch(

@@ -292,6 +292,8 @@ class MainActivity : ComponentActivity() {
     override fun onStart() {
         super.onStart()
         AppVisibility.isForeground = true
+        // a festival may have started (or ended) since amend was last open
+        runCatching { app.amend.messenger.util.Festivals.apply(this) }
         AppLock.onStart(this)
         offlineJob?.cancel()
         val app = application as AmendApp
