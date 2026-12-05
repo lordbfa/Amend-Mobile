@@ -204,7 +204,7 @@ fun HomeScreen(app: AmendApp, repo: AmendRepository, openChat: (String) -> Unit)
     }
     LaunchedEffect(toast) { if (toast != null) { delay(2600); toast = null } }
 
-    val backdrop = androidx.compose.ui.graphics.layer.rememberGraphicsLayer()
+    val backdrop = androidx.compose.ui.graphics.rememberGraphicsLayer()
     var contentPos by remember { mutableStateOf(Offset.Zero) }
     var barPos by remember { mutableStateOf(Offset.Zero) }
     Scaffold(
