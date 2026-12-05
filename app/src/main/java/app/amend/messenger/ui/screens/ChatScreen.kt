@@ -173,7 +173,6 @@ fun ChatScreen(repo: AmendRepository, peer: String, onBack: () -> Unit, onOpenCh
     // photos & videos from the gallery or camera
     var pickedMedia by remember { mutableStateOf<List<android.net.Uri>>(emptyList()) }
     var attachMenu by remember { mutableStateOf(false) }
-    var showStickers by remember { mutableStateOf(false) }
     var showInstantCamera by remember { mutableStateOf(false) }
     val galleryPicker = rememberLauncherForActivityResult(ActivityResultContracts.PickMultipleVisualMedia(10)) { uris ->
         if (uris.isNotEmpty()) pickedMedia = uris
@@ -391,22 +390,7 @@ fun ChatScreen(repo: AmendRepository, peer: String, onBack: () -> Unit, onOpenCh
                             },
                         )
                         DropdownMenuItem(text = { Text("Instant (disappears after viewing)") }, onClick = { attachMenu = false; showInstantCamera = true })
-                        DropdownMenuItem(text = { Text("Stickers") }, onClick = { attachMenu = false; showStickers = true })
                     }
-                    if (showStickers) StickerSheet(
-                        onSend = { bytes ->
-                            val reply = replyTo?.id
-                            replyTo = null
-                            repo.launchInBackground {
-                                Gifs.send(context, repo, peer, Gifs.Received(bytes, "image/webp"), reply)?.let { err ->
-                                    kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.Main) {
-                                        android.widget.Toast.makeText(context, err, android.widget.Toast.LENGTH_LONG).show()
-                                    }
-                                }
-                            }
-                        },
-                        onDismiss = { showStickers = false },
-                    )
                 }
                 Spacer(Modifier.size(8.dp))
             }

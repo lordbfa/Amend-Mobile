@@ -530,12 +530,11 @@ internal fun NotificationsCard(app: AmendApp, repo: AmendRepository) {
     }
 }
 
-/** Appearance settings: themes (the whole look), sticker packs, motion and the sun-timed launcher icon. */
+/** Appearance settings: themes (the whole look), motion and the sun-timed launcher icon. */
 @Composable
 internal fun AppearancePage() {
     Column(verticalArrangement = Arrangement.spacedBy(14.dp)) {
         ThemeCard()
-        StickerStoreCard()
         LiteMotionCard()
         IconStyleCard()
     }

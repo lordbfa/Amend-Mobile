@@ -25,9 +25,6 @@ android {
             }.getOrNull()?.takeIf { it.length == 40 }
             ?: "unknown"
         buildConfigField("String", "GIT_COMMIT", "\"$gitCommit\"")
-        // Google Play's public licence key (Play Console → Monetise → Monetisation setup). It is public, not a
-        // secret: amend uses it to check that a purchase really came from Google Play. Empty = no check.
-        buildConfigField("String", "PLAY_LICENSE_KEY", "\"${(project.findProperty("amend.playLicenseKey") as String?) ?: ""}\"")
     }
 
     signingConfigs {
@@ -140,8 +137,6 @@ dependencies {
 
     implementation("com.squareup.okhttp3:okhttp:4.12.0")
     implementation("com.google.zxing:core:3.5.3")
-    // one-time purchases (sticker packs) through Google Play
-    implementation("com.android.billingclient:billing:8.3.0")
     // on-device translation (models download once from Google, text never leaves the phone)
     implementation("com.google.mlkit:translate:17.0.3")
     implementation("com.google.mlkit:language-id:17.0.6")
