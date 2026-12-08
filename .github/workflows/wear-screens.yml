@@ -24,7 +24,7 @@ jobs:
           java-version: '17'
       - uses: gradle/actions/setup-gradle@8da46b539cd8fe6ab27ca75128919a18d757604c # v6.4.1
       - name: Build the watch app and render its screens
-        run: ./gradlew :wear:assembleDebug :wear:recordRoborazziDebug --stacktrace 2>&1 | tee out.txt; exit ${PIPESTATUS[0]}
+        run: ./gradlew :wear:assembleDebug :wear:testDebugUnitTest --stacktrace 2>&1 | tee out.txt; exit ${PIPESTATUS[0]}
       - name: Report errors
         if: failure()
         run: |
