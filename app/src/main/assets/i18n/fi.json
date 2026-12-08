@@ -920,5 +920,17 @@
 "Jokainen teema muuttaa koko sovelluksen: taustat, kortit, viestikuplat, keskustelujen taustakuvion, taivaan ja ruudulla leijailevat pikkujutut. Täydellinen juhliin.",
 "Teematehosteet (lumi, terälehdet, lyhdyt…)",
 "Juhli juhlapyhiä",
-"Jouluna, eid-juhlana, Durga Pujan aikaan ja uutenavuotena amend vaihtaa juhlan teemaan ja antaa kuvakkeelleen juhlavan ilmeen, ja palaa juhlan jälkeen omaan teemaasi. Tämä tapahtuu itsestään joka vuosi, puhelimessasi laskettuna. Jos valitset juhlan aikana toisen teeman, amend ei muuta sitä."
+"Jouluna, eid-juhlana, Durga Pujan aikaan ja uutenavuotena amend vaihtaa juhlan teemaan ja antaa kuvakkeelleen juhlavan ilmeen, ja palaa juhlan jälkeen omaan teemaasi. Tämä tapahtuu itsestään joka vuosi, puhelimessasi laskettuna. Jos valitset juhlan aikana toisen teeman, amend ei muuta sitä.",
+"Poista kaikki raportit",
+"Poistetaanko kaikki kävelyraportit?",
+"Poistetaanko tämä raportti?",
+"Kuukausiraportit poistetaan tästä puhelimesta. Askelten laskeminen jatkuu, ja ensi kuun raportti tulee tavalliseen tapaan.",
+"{0}: tämä raportti poistetaan tästä puhelimesta.",
+"Aseta lempinimi",
+"Lempinimi · {0}",
+"Lempinimi",
+"Nimi tälle ystävälle, jonka vain sinä näet. Se pysyy tässä puhelimessa eikä sitä lähetetä kenellekään.",
+"Poista lempinimi",
+"Puheluhistoria",
+"Ei vielä puheluita. Puhelut tämän ystävän kanssa näkyvät tässä."
 ]

@@ -198,6 +198,18 @@ object StepTracker {
         publish()
     }
 
+    /** Deletes one monthly report ([month] like "2026-11"), or all of them when [month] is null. It won't come back. */
+    fun deleteReports(month: String?) {
+        if (!loaded) return
+        synchronized(lock) { log.reports.removeAll { month == null || it.month == month } }
+        if (month == null || log.reports.isEmpty()) {
+            prefs().edit().putInt("unread", 0).apply()
+            Notifications.cancelStepReport(appContext)
+        }
+        save(force = true)
+        publish()
+    }
+
     fun markReportsRead() {
         if (!loaded) return
         prefs().edit().putInt("unread", 0).apply()
