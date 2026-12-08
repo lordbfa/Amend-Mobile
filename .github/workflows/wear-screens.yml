@@ -1,0 +1,38 @@
+name: Wear OS screenshots
+# Renders the real watch app screens (454 x 454) for the Google Play Wear OS listing and
+# publishes them to the wear-screenshots branch. Run by hand, or when the watch app changes.
+on:
+  workflow_dispatch:
+  push:
+    branches: [ "main" ]
+    paths: [ "wear/**", ".github/workflows/wear-screens.yml" ]
+permissions:
+  contents: read
+jobs:
+  screens:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: gradle/actions/setup-gradle@8da46b539cd8fe6ab27ca75128919a18d757604c # v6.4.1
+      - name: Build the watch app and render its screens
+        run: ./gradlew :wear:assembleDebug :wear:recordRoborazziDebug --stacktrace 2>&1 | tee out.txt; exit ${PIPESTATUS[0]}
+      - name: Report errors
+        if: failure()
+        run: grep -E "^e: |error:|FAILED|Exception" out.txt | head -40 | while IFS= read -r l; do echo "::error::$l"; done
+      - name: Publish to the wear-screenshots branch
+        env:
+          TOKEN: ${{ github.token }}
+        run: |
+          mkdir -p /tmp/pub && cp wear/screenshots/*.png /tmp/pub/
+          cd /tmp/pub && git init -q -b wear-screenshots && git add . \
+            && git -c user.name=ci -c user.email=ci@users.noreply.github.com commit -qm "Wear OS screenshots" \
+            && git push -qf "https://x-access-token:$TOKEN@github.com/$GITHUB_REPOSITORY.git" HEAD:wear-screenshots
