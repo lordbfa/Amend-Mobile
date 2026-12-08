@@ -65,6 +65,7 @@ class Relay(
     private val subscriptions = ConcurrentHashMap<String, List<Map<String, Any?>>>()
     private val pendingPublishes = ConcurrentHashMap<String, Pair<String, CompletableDeferred<PublishResult>>>()
     private val pendingAuth = ConcurrentHashMap<String, Boolean>()
+    @Volatile private var probe: CompletableDeferred<Unit>? = null
 
     data class PublishResult(val relay: String, val accepted: Boolean, val message: String)
 
@@ -86,6 +87,37 @@ class Relay(
     @Synchronized
     private fun openIfClosed() {
         if (socket == null && keepAlive) openSocket()
+    }
+
+    /**
+     * Checks that an "online" connection really still works. While the phone sleeps, a mobile
+     * network can silently drop an idle connection: it still looks open, but no messages arrive.
+     * Asks the relay for nothing at all and waits for its answer; without one, reconnects.
+     * Waiting relays try again at once. Returns true if the connection answered.
+     */
+    suspend fun ensureAlive(timeoutMs: Long = 10_000): Boolean {
+        if (!keepAlive) return false
+        if (_status.value.state != RelayState.ONLINE) { retryNow(); return false }
+        val answer = CompletableDeferred<Unit>().also { probe = it }
+        // a filter that matches no event: the relay answers with just EOSE
+        if (!sendRaw(Json.write(listOf("REQ", PROBE_SUB, linkedMapOf("ids" to listOf(NO_EVENT), "limit" to 1))))) answer.cancel()
+        val ok = withTimeoutOrNull(timeoutMs) { runCatching { answer.await() }.isSuccess } == true
+        probe = null
+        if (ok) return true
+        reconnect()
+        return false
+    }
+
+    /** Drops the current socket (it may be dead without knowing it) and connects again now. */
+    fun reconnect() {
+        if (!keepAlive) return
+        reconnectJob?.cancel()
+        val old = socket
+        socket = null
+        old?.cancel()
+        attempt = 0
+        _status.value = _status.value.copy(state = RelayState.OFFLINE, authenticated = false)
+        openIfClosed()
     }
 
     fun disconnect() {
@@ -176,7 +208,12 @@ class Relay(
                 _status.value = _status.value.copy(eventsReceived = _status.value.eventsReceived + 1)
                 incoming.tryEmit(RelayIncoming.EventMsg(url, sub, ev))
             }
-            "EOSE" -> (msg.getOrNull(1) as? String)?.let { incoming.tryEmit(RelayIncoming.EndOfStored(url, it)) }
+            "EOSE" -> (msg.getOrNull(1) as? String)?.let { sub ->
+                if (sub == PROBE_SUB) {
+                    probe?.complete(Unit)
+                    sendRaw(Json.write(listOf("CLOSE", PROBE_SUB)))
+                } else incoming.tryEmit(RelayIncoming.EndOfStored(url, sub))
+            }
             "OK" -> {
                 val id = msg.getOrNull(1) as? String ?: return
                 val accepted = msg.getOrNull(2) == true
@@ -203,6 +240,8 @@ class Relay(
             }
             "CLOSED" -> {
                 val sub = msg.getOrNull(1) as? String ?: return
+                // any answer to the liveness check (even "auth-required") means the connection works
+                if (sub == PROBE_SUB) { probe?.complete(Unit); return }
                 val reason = msg.getOrNull(2) as? String ?: ""
                 incoming.tryEmit(RelayIncoming.Closed(url, sub, reason))
             }
@@ -242,5 +281,7 @@ class Relay(
     companion object {
         /** The moderator's list at its 50 000-key limit is about 3.6 MB of JSON. */
         const val MAX_MESSAGE_CHARS = 5_000_000
+        private const val PROBE_SUB = "amend-alive"
+        private const val NO_EVENT = "0000000000000000000000000000000000000000000000000000000000000000"
     }
 }

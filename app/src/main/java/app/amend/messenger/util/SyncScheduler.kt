@@ -49,7 +49,13 @@ class SyncWorker(context: Context, params: WorkerParameters) : CoroutineWorker(c
         val repo = app.repository.value ?: return Result.success()
         // A live connection (open app or LiveService) is already receiving messages;
         // syncing now would disconnect it at the end.
-        if (AppVisibility.isForeground || LiveService.isRunning || repo.isOnline()) return Result.success()
+        if (AppVisibility.isForeground) return Result.success()
+        if (LiveService.isRunning || repo.isOnline()) {
+            // ...but only if it really works: a connection the network dropped while the phone
+            // slept still looks open. Check it and repair it instead of skipping.
+            runCatching { repo.ensureAlive() }
+            return Result.success()
+        }
         // Notifications are posted by AmendApp, which listens to the repository's events.
         runCatching { repo.syncOnce() }
         if (repo.eco.value.instantNotifications) LiveService.start(app)

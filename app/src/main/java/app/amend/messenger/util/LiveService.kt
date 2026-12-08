@@ -10,6 +10,7 @@ import android.os.IBinder
 import androidx.core.app.ServiceCompat
 import androidx.core.content.ContextCompat
 import app.amend.messenger.AmendApp
+import kotlinx.coroutines.launch
 
 /**
  * Keeps amend's relay connection open while the app is in the background, so
@@ -66,6 +67,26 @@ class LiveService : Service() {
             addAction(Intent.ACTION_SCREEN_OFF)
         }
         ContextCompat.registerReceiver(this, screenReceiver, filter, ContextCompat.RECEIVER_NOT_EXPORTED)
+        watchNetwork()
+        KeepAlive.schedule(this)
+    }
+
+    /** When the phone changes network (Wi-Fi ↔ mobile), the old connections are dead: reconnect now. */
+    private var networkCallback: android.net.ConnectivityManager.NetworkCallback? = null
+
+    private fun watchNetwork() {
+        val cm = getSystemService(android.net.ConnectivityManager::class.java) ?: return
+        val cb = object : android.net.ConnectivityManager.NetworkCallback() {
+            private var current: android.net.Network? = null
+            override fun onAvailable(network: android.net.Network) {
+                val first = current == null
+                if (current == network) return
+                current = network
+                // the first call only reports the network we are already on
+                if (!first) (application as AmendApp).repository.value?.onNetworkChanged()
+            }
+        }
+        networkCallback = runCatching { cm.registerDefaultNetworkCallback(cb); cb }.getOrNull()
     }
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
@@ -93,6 +114,8 @@ class LiveService : Service() {
 
     override fun onDestroy() {
         runCatching { unregisterReceiver(screenReceiver) }
+        networkCallback?.let { cb -> runCatching { getSystemService(android.net.ConnectivityManager::class.java)?.unregisterNetworkCallback(cb) } }
+        KeepAlive.cancel(this)
         StepTracker.stop("live")
         isRunning = false
         if (!AppVisibility.isForeground) (application as AmendApp).repository.value?.goOffline()
@@ -131,6 +154,68 @@ class BootReceiver : BroadcastReceiver() {
                 LiveService.start(context)
                 runCatching { CheckIn.rearm(context) }
                 runCatching { FakeCall.rearm(context) }
+            }
+        }
+    }
+}
+
+/**
+ * Wakes the phone briefly every ~10 minutes, even in Doze, while instant notifications are on,
+ * and checks that the relay connections still work. A sleeping phone can't notice that the
+ * mobile network quietly dropped an idle connection (its own keep-alive pings don't run while
+ * the processor sleeps), and then messages would only arrive the next time amend was opened.
+ */
+object KeepAlive {
+    private const val INTERVAL_MS = 10 * 60 * 1000L
+    private const val REQUEST = 7_710
+
+    private fun intent(context: Context) = android.app.PendingIntent.getBroadcast(
+        context, REQUEST, Intent(context, KeepAliveReceiver::class.java),
+        android.app.PendingIntent.FLAG_UPDATE_CURRENT or android.app.PendingIntent.FLAG_IMMUTABLE,
+    )
+
+    fun schedule(context: Context) {
+        val am = context.getSystemService(android.app.AlarmManager::class.java) ?: return
+        // inexact and Doze-friendly: Android lets this run at most every ~9 minutes while idle
+        runCatching {
+            am.setAndAllowWhileIdle(
+                android.app.AlarmManager.ELAPSED_REALTIME_WAKEUP,
+                android.os.SystemClock.elapsedRealtime() + INTERVAL_MS,
+                intent(context),
+            )
+        }
+    }
+
+    fun cancel(context: Context) {
+        runCatching { context.getSystemService(android.app.AlarmManager::class.java)?.cancel(intent(context)) }
+    }
+}
+
+class KeepAliveReceiver : BroadcastReceiver() {
+    override fun onReceive(context: Context, intent: Intent) {
+        val app = context.applicationContext as? AmendApp ?: return
+        if (!LiveService.isRunning) {
+            // the live service was stopped by the system: bring it back (allowed from an alarm
+            // only for some apps), otherwise periodic background sync takes over
+            LiveService.start(app)
+            return
+        }
+        val repo = app.repository.value ?: return
+        val pending = goAsync()
+        val wake = runCatching {
+            context.getSystemService(android.os.PowerManager::class.java)
+                ?.newWakeLock(android.os.PowerManager.PARTIAL_WAKE_LOCK, "amend:keepalive")
+                ?.apply { acquire(30_000) }
+        }.getOrNull()
+        kotlinx.coroutines.CoroutineScope(kotlinx.coroutines.Dispatchers.IO).launch {
+            try {
+                // a reconnect fetches whatever arrived meanwhile; give it a moment to come in
+                if (repo.ensureAlive() == 0) kotlinx.coroutines.delay(8_000)
+            } catch (e: Throwable) {
+            } finally {
+                KeepAlive.schedule(app)
+                runCatching { if (wake?.isHeld == true) wake.release() }
+                pending.finish()
             }
         }
     }
