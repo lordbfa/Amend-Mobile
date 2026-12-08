@@ -52,6 +52,9 @@ class MainActivity : ComponentActivity() {
 
     private val notificationPermission = registerForActivityResult(ActivityResultContracts.RequestPermission()) { }
 
+    /** New versions straight from Google Play, without waiting for Play's auto-update. */
+    private val updates = app.amend.messenger.util.InAppUpdates(this)
+
     /** Android 8.0–8.1: the phone's own PIN screen (no BiometricPrompt yet). */
     private val confirmCredential = registerForActivityResult(ActivityResultContracts.StartActivityForResult()) { r ->
         AppLock.authInProgress = false
@@ -305,6 +308,7 @@ class MainActivity : ComponentActivity() {
         SosManager.restoreIfNeeded(this)
         StepTracker.start(this, "ui")
         Mesh.resumeIfEnabled(this)
+        runCatching { updates.check() }
         app.repository.value?.let { repo ->
             repo.goOnline()
             // Starting the live service is only allowed while the app is visible.
@@ -317,6 +321,7 @@ class MainActivity : ComponentActivity() {
         AppVisibility.isForeground = false
         AppLock.onStop()
         StepTracker.stop("ui")
+        runCatching { updates.installIfReady() }
         // switch the launcher icon while amend is leaving the screen (least disruptive moment)
         runCatching { app.amend.messenger.util.DynamicIcon.update(this) }
         // Stay connected briefly so quick app switches don't drop the connection.

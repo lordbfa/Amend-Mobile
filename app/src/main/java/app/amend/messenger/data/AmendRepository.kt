@@ -2358,6 +2358,17 @@ class AmendRepository(
     /** True while the relay pool has at least one live connection. */
     fun isOnline(): Boolean = pool.onlineCount() > 0
 
+    /** For the live connection: makes sure the relay connections still work (see [RelayPool.ensureAlive]). */
+    suspend fun ensureAlive(): Int {
+        if (!started) return 0
+        return pool.ensureAlive()
+    }
+
+    /** The phone switched networks: reconnect every relay now instead of waiting for a timeout. */
+    fun onNetworkChanged() {
+        if (started) pool.reconnectAll()
+    }
+
     fun setCarbonAwareSync(on: Boolean) {
         _eco.update { it.copy(carbonAwareSync = on) }
         store.saveEco(_eco.value)

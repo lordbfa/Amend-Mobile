@@ -82,6 +82,17 @@ class RelayPool(
         if (online) relays.values.forEach { it.retryNow() }
     }
 
+    /** Checks every relay connection really works and repairs those that don't ([Relay.ensureAlive]). */
+    suspend fun ensureAlive(): Int {
+        if (!online) return 0
+        return relays.values.map { r -> scope.async { r.ensureAlive() } }.awaitAll().count { it }
+    }
+
+    /** The network changed (Wi-Fi ↔ mobile): old connections are gone, connect again at once. */
+    fun reconnectAll() {
+        if (online) relays.values.forEach { it.reconnect() }
+    }
+
     fun disconnect() {
         online = false
         relays.values.forEach { it.disconnect() }
