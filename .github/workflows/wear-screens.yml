@@ -27,7 +27,8 @@ jobs:
         run: ./gradlew :wear:assembleDebug :wear:recordRoborazziDebug --stacktrace 2>&1 | tee out.txt; exit ${PIPESTATUS[0]}
       - name: Report errors
         if: failure()
-        run: grep -E "^e: |error:|FAILED|Exception" out.txt | head -40 | while IFS= read -r l; do echo "::error::$l"; done
+        run: |
+          grep -E "^e: |error:|FAILED|Exception" out.txt | head -40 | while IFS= read -r l; do echo "::error::$l"; done
       - name: Publish to the wear-screenshots branch
         env:
           TOKEN: ${{ github.token }}
