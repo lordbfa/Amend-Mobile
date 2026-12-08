@@ -1,11 +1,9 @@
 name: Wear OS screenshots
 # Renders the real watch app screens (454 x 454) for the Google Play Wear OS listing and
-# publishes them to the wear-screenshots branch. Run by hand, or when the watch app changes.
+# publishes them to a new wear-screenshots-<run number> branch (the repository rules don't let
+# a workflow overwrite a branch). Run it by hand from the Actions tab when the watch screens change.
 on:
   workflow_dispatch:
-  push:
-    branches: [ "main" ]
-    paths: [ "wear/**", ".github/workflows/wear-screens.yml" ]
 permissions:
   contents: read
 jobs:
@@ -29,11 +27,11 @@ jobs:
         if: failure()
         run: |
           grep -E "^e: |error:|FAILED|Exception" out.txt | head -40 | while IFS= read -r l; do echo "::error::$l"; done
-      - name: Publish to the wear-screenshots branch
+      - name: Publish to a new wear-screenshots branch
         env:
           TOKEN: ${{ github.token }}
         run: |
           mkdir -p /tmp/pub && cp wear/screenshots/*.png /tmp/pub/
           cd /tmp/pub && git init -q -b wear-screenshots && git add . \
             && git -c user.name=ci -c user.email=ci@users.noreply.github.com commit -qm "Wear OS screenshots" \
-            && git push -qf "https://x-access-token:$TOKEN@github.com/$GITHUB_REPOSITORY.git" HEAD:wear-screenshots
+            && git push -qf "https://x-access-token:$TOKEN@github.com/$GITHUB_REPOSITORY.git" "HEAD:wear-screenshots-$GITHUB_RUN_NUMBER"
