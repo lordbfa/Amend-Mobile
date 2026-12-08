@@ -37,6 +37,7 @@ import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
+import kotlinx.coroutines.sync.withPermit
 import kotlinx.coroutines.withTimeoutOrNull
 import java.io.File
 import java.time.LocalDate
@@ -1803,15 +1804,27 @@ class AmendRepository(
         val mine = Story(rumor.id, me, now, expires, mediaJson, text.trim().take(Story.MAX_TEXT), bg, closeFriendsOnly, audience)
         _stories.update { it + mine }
         saveStories()
-        var sent = 0
-        (audience + me).forEach { peer ->
-            val ws = wrapsFor(rumor, peer, expiration = expires)
-            mutex.withLock { ws.forEach { seenWraps.add(it.id) } }
-            ws.forEach { meshOutbox?.invoke(it) }
-            val ok = ws.isNotEmpty() && ws.all { w -> runCatching { pool.publish(w, inboxFor(peer)).any { it.accepted } }.getOrDefault(false) }
-            if (ok && peer != me) sent++
+        // The story is posted (saved here, picture uploaded): the composer can close now. Handing
+        // it to every contact can take a while with many contacts or slow relays, so that goes on
+        // in the background, a few contacts at a time, and never keeps the screen waiting.
+        scope.launch {
+            val gate = kotlinx.coroutines.sync.Semaphore(6)
+            kotlinx.coroutines.coroutineScope {
+                (audience + me).forEach { peer ->
+                    launch {
+                        gate.withPermit {
+                            runCatching {
+                                val ws = wrapsFor(rumor, peer, expiration = expires)
+                                mutex.withLock { ws.forEach { seenWraps.add(it.id) } }
+                                ws.forEach { meshOutbox?.invoke(it) }
+                                ws.forEach { w -> pool.publish(w, inboxFor(peer)) }
+                            }
+                        }
+                    }
+                }
+            }
         }
-        return sent
+        return audience.size
     }
 
     private fun handleStory(rumor: Event, fromMe: Boolean) {

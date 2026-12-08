@@ -1,3 +1,5 @@
+@file:OptIn(androidx.compose.foundation.ExperimentalFoundationApi::class)
+
 package app.amend.messenger.ui.screens
 
 import app.amend.messenger.ui.theme.Brand
@@ -18,6 +20,8 @@ import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.material.icons.rounded.DeleteOutline
+import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -293,8 +297,12 @@ fun WalkingChatRow(onOpen: () -> Unit) {
     val ui by StepTracker.ui.collectAsStateWithLifecycle()
     val last = ui.reports.lastOrNull() ?: return
     val haptics = rememberHaptics()
+    var askDelete by remember { mutableStateOf(false) }
+    if (askDelete) DeleteReportsDialog(null, onDismiss = { askDelete = false })
     Row(
-        Modifier.fillMaxWidth().clickable { haptics.tap(); onOpen() }.padding(horizontal = 16.dp, vertical = 10.dp),
+        Modifier.fillMaxWidth()
+            .combinedClickable(onClick = { haptics.tap(); onOpen() }, onLongClick = { haptics.heavy(); askDelete = true })
+            .padding(horizontal = 16.dp, vertical = 10.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Box(
@@ -324,6 +332,9 @@ fun WalkingReportsScreen(onBack: () -> Unit) {
     val dark = LocalDark.current
     LaunchedEffect(ui.unreadReports) { if (ui.unreadReports > 0) StepTracker.markReportsRead() }
     BackHandler { onBack() }
+    // "all", or the month of the report to delete
+    var askDelete by remember { mutableStateOf<String?>(null) }
+    askDelete?.let { which -> DeleteReportsDialog(which.takeIf { it != "all" }, onDismiss = { askDelete = null }) }
     Column(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)) {
         Row(
             Modifier.fillMaxWidth().background(Brush.linearGradient(listOf(Brand.moss, Brand.leaf, Color(0xFF4FC3F7))))
@@ -333,9 +344,12 @@ fun WalkingReportsScreen(onBack: () -> Unit) {
             IconButton(onClick = onBack) { Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Back", tint = Color.White) }
             Text("👣", fontSize = 26.sp)
             Spacer(Modifier.width(10.dp))
-            Column {
+            Column(Modifier.weight(1f)) {
                 Text("amend · Walking", color = Color.White, style = MaterialTheme.typography.titleMedium)
                 Text("A report arrives at the end of every month", color = Color.White.copy(alpha = 0.85f), style = MaterialTheme.typography.labelMedium)
+            }
+            if (ui.reports.isNotEmpty()) IconButton(onClick = { askDelete = "all" }) {
+                Icon(Icons.Rounded.DeleteOutline, contentDescription = "Delete all reports", tint = Color.White)
             }
         }
         LazyColumn(
@@ -359,7 +373,10 @@ fun WalkingReportsScreen(onBack: () -> Unit) {
                 }
             }
             items(ui.reports, key = { it.month }) { r ->
-                ReportBubble(r.text, r, Instant.ofEpochSecond(r.createdAt), dark)
+                // hold a report to delete it
+                Box(Modifier.combinedClickable(onClick = {}, onLongClick = { askDelete = r.month })) {
+                    ReportBubble(r.text, r, Instant.ofEpochSecond(r.createdAt), dark)
+                }
             }
         }
         Spacer(Modifier.navigationBarsPadding())
@@ -406,4 +423,26 @@ private fun MonthChart(m: StepReportMessage) {
             )
         }
     }
+}
+
+/** Deletes one monthly walking report ([month]), or all of them (null). */
+@Composable
+private fun DeleteReportsDialog(month: String?, onDismiss: () -> Unit) {
+    val haptics = rememberHaptics()
+    androidx.compose.material3.AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text(if (month == null) "Delete all walking reports?" else "Delete this report?") },
+        text = {
+            Text(
+                if (month == null) "The monthly reports will be removed from this phone. Your step counting goes on, and next month's report will arrive as usual."
+                else StepLog.monthName(month) + ": this report will be removed from this phone.",
+            )
+        },
+        confirmButton = {
+            androidx.compose.material3.TextButton(onClick = { haptics.heavy(); StepTracker.deleteReports(month); onDismiss() }) {
+                Text("Delete", color = MaterialTheme.colorScheme.error)
+            }
+        },
+        dismissButton = { androidx.compose.material3.TextButton(onClick = onDismiss) { Text("Cancel") } },
+    )
 }

@@ -212,6 +212,9 @@ object CallManager {
     private var listenJob: Job? = null
     private var timeoutJob: Job? = null
     private var dropJob: Job? = null
+    /** An ICE restart (new network paths) is on its way; how many this call has tried. */
+    @Volatile private var restarting = false
+    private var restarts = 0
     private var session: RtcSession? = null
     private var pendingOffer: CallSignal? = null
 
@@ -287,6 +290,18 @@ object CallManager {
                     r.logCall(sig.peer, CallLog(sig.callId, false, sig.video, CallOutcome.MISSED, sig.createdAt))
                     return
                 }
+                if (st.active && st.callId == sig.callId && st.peer == sig.peer &&
+                    (st.phase == CallPhase.CONNECTED || st.phase == CallPhase.CONNECTING) && !st.outgoing
+                ) {
+                    // the caller restarted the connection mid-call (its network changed): answer with new paths
+                    scope.launch {
+                        runCatching {
+                            val sdp = session?.answerRestart(sig.sdp) ?: return@launch
+                            if (_state.value.callId == sig.callId) r.sendCallSignal(sig.peer, CallSignal(sig.peer, CallSignal.ANSWER, sig.callId, sig.video, sdp))
+                        }
+                    }
+                    return
+                }
                 if (st.active) {
                     if (st.callId != sig.callId) {
                         launchSend(CallSignal(sig.peer, CallSignal.BUSY, sig.callId, sig.video))
@@ -322,6 +337,10 @@ object CallManager {
                         _state.update { it.copy(phase = CallPhase.CONNECTING) }
                         runCatching { session?.acceptAnswer(sig.sdp) }.onFailure { finish(CallOutcome.FAILED, "Couldn't connect") }
                         watchConnecting(sig.callId)
+                    } else if (restarting && (st.phase == CallPhase.CONNECTED || st.phase == CallPhase.CONNECTING) && !sig.sdp.isNullOrBlank()) {
+                        // the answer to our ICE restart: the call carries on over the new paths
+                        restarting = false
+                        runCatching { session?.acceptAnswer(sig.sdp) }
                     }
                     CallSignal.REJECT -> if (st.phase == CallPhase.OUTGOING) finish(CallOutcome.DECLINED, "Declined")
                     CallSignal.BUSY -> if (st.phase == CallPhase.OUTGOING) finish(CallOutcome.BUSY, "Busy on another call")
@@ -426,6 +445,7 @@ object CallManager {
             PeerConnection.PeerConnectionState.CONNECTED -> {
                 timeoutJob?.cancel()
                 dropJob?.cancel()
+                restarting = false
                 Tones.ringback(false)
                 _state.update { it.copy(phase = CallPhase.CONNECTED, connectedAt = if (it.connectedAt == 0L) now() else it.connectedAt, reconnecting = false) }
                 Tones.connected()
@@ -433,11 +453,16 @@ object CallManager {
                 Proximity.update(context, _state.value)
             }
             PeerConnection.PeerConnectionState.DISCONNECTED -> {
-                // networks switch (Wi-Fi ↔ mobile) — give it a moment to recover
+                // networks switch (Wi-Fi ↔ mobile): give it a moment to recover by itself, then the
+                // caller finds new network paths (ICE restart)
                 _state.update { it.copy(reconnecting = true) }
+                if (st.outgoing) scope.launch {
+                    delay(2_500)
+                    if (_state.value.reconnecting && _state.value.callId == st.callId) restartIce(st.callId)
+                }
                 dropJob?.cancel()
                 dropJob = scope.launch {
-                    delay(15_000)
+                    delay(25_000)
                     if (_state.value.reconnecting && _state.value.callId == st.callId) {
                         launchSend(CallSignal(st.peer, CallSignal.HANGUP, st.callId, st.video))
                         finish(CallOutcome.COMPLETED, "Connection lost")
@@ -445,11 +470,43 @@ object CallManager {
                 }
             }
             PeerConnection.PeerConnectionState.FAILED -> {
+                // a call that was already going: try new network paths before giving up
+                if (st.connectedAt > 0 && restarts < 3) {
+                    _state.update { it.copy(reconnecting = true) }
+                    if (st.outgoing) restartIce(st.callId)
+                    if (dropJob?.isActive != true) dropJob = scope.launch {
+                        delay(25_000)
+                        if (_state.value.reconnecting && _state.value.callId == st.callId) {
+                            launchSend(CallSignal(st.peer, CallSignal.HANGUP, st.callId, st.video))
+                            finish(CallOutcome.COMPLETED, "Connection lost")
+                        }
+                    }
+                    return
+                }
                 launchSend(CallSignal(st.peer, CallSignal.HANGUP, st.callId, st.video))
                 finish(if (st.connectedAt > 0) CallOutcome.COMPLETED else CallOutcome.FAILED,
                     if (st.connectedAt > 0) "Connection lost" else "Couldn't connect — try adding a TURN server in settings")
             }
             else -> Unit
+        }
+    }
+
+    /** Caller: new network paths for a call whose connection dropped (sent as a fresh offer for the same call). */
+    private fun restartIce(id: String) {
+        val st = _state.value
+        if (restarting || restarts >= 3 || st.callId != id || !st.active) return
+        restarting = true
+        restarts++
+        scope.launch {
+            val ok = runCatching {
+                val sdp = session?.restartOffer() ?: return@runCatching false
+                if (_state.value.callId != id) return@runCatching false
+                (repo?.sendCallSignal(st.peer, CallSignal(st.peer, CallSignal.OFFER, id, st.video, sdp)) ?: 0) > 0
+            }.getOrDefault(false)
+            if (!ok) restarting = false
+            // no answer within a while: allow another try
+            delay(8_000)
+            if (_state.value.callId == id && _state.value.reconnecting) restarting = false
         }
     }
 
@@ -485,6 +542,8 @@ object CallManager {
         if (!st.active) return
         timeoutJob?.cancel()
         dropJob?.cancel()
+        restarting = false
+        restarts = 0
         Tones.ring(context, false)
         Tones.ringback(false)
         if (outcome != CallOutcome.MISSED || !st.outgoing) Tones.ended()

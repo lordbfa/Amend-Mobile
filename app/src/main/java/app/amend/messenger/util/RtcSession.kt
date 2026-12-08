@@ -85,7 +85,18 @@ class RtcSession(
 
     private val factory = Rtc.factory(context)
     private val hasTurn = iceServers.any { it.url.startsWith("turn") }
-    private val gathered = CompletableDeferred<Unit>()
+    /** Completes when the current round of ICE gathering is done (a new round on every ICE restart). */
+    @Volatile private var gathered = CompletableDeferred<Unit>()
+
+    /**
+     * How much video this phone can carry well. Low-end phones get 480p at 24 fps, which looks
+     * better than a stuttering, overheating 720p; others get 720p at 30 fps.
+     */
+    private val strongPhone: Boolean = run {
+        val am = context.getSystemService(Context.ACTIVITY_SERVICE) as? android.app.ActivityManager
+        val mem = android.app.ActivityManager.MemoryInfo().also { am?.getMemoryInfo(it) }
+        am?.isLowRamDevice != true && Runtime.getRuntime().availableProcessors() >= 6 && mem.totalMem >= 3L * 1024 * 1024 * 1024
+    }
     @Volatile private var closed = false
 
     private val observer = object : PeerConnection.Observer {
@@ -160,7 +171,8 @@ class RtcSession(
         val helper = SurfaceTextureHelper.create("amend-camera", Rtc.egl.eglBaseContext)
         val source = factory.createVideoSource(false)
         cap.initialize(helper, context, source.capturerObserver)
-        cap.startCapture(1280, 720, 30) // 720p30: sharp, and the encoder scales down on weak networks
+        // 720p30 on capable phones, 480p24 on low-end ones; the encoder scales down further on weak networks
+        if (strongPhone) cap.startCapture(1280, 720, 30) else cap.startCapture(640, 480, 24)
         val track = factory.createVideoTrack("amend-video", source)
         pc.addTrack(track, listOf("amend"))
         capturer = cap
@@ -174,6 +186,23 @@ class RtcSession(
         val offer = createSdp(isOffer = true)
         setLocal(SessionDescription(offer.type, tuneAudio(offer.description)))
         return finalDescription()
+    }
+
+    /**
+     * Caller, when the connection dropped (Wi-Fi ↔ mobile data, a tunnel, a weak signal): a fresh
+     * offer with new network paths (an ICE restart). The call keeps going once the answer is in.
+     */
+    suspend fun restartOffer(): String {
+        gathered = CompletableDeferred()
+        val offer = createSdp(isOffer = true, iceRestart = true)
+        setLocal(SessionDescription(offer.type, tuneAudio(offer.description)))
+        return finalDescription()
+    }
+
+    /** Callee: the caller restarted ICE in the middle of the call; our answer with new paths. */
+    suspend fun answerRestart(remoteOffer: String): String {
+        gathered = CompletableDeferred()
+        return answer(remoteOffer)
     }
 
     /** Callee: takes the caller's offer, returns our answer. */
@@ -196,7 +225,7 @@ class RtcSession(
         return pc.localDescription?.description ?: throw IllegalStateException("no local description")
     }
 
-    private suspend fun createSdp(isOffer: Boolean): SessionDescription = suspendCancellableCoroutine { cont ->
+    private suspend fun createSdp(isOffer: Boolean, iceRestart: Boolean = false): SessionDescription = suspendCancellableCoroutine { cont ->
         val obs = object : SdpObserver {
             override fun onCreateSuccess(desc: SessionDescription) { if (cont.isActive) cont.resume(desc) }
             override fun onSetSuccess() {}
@@ -206,6 +235,7 @@ class RtcSession(
         val constraints = MediaConstraints().apply {
             mandatory.add(MediaConstraints.KeyValuePair("OfferToReceiveAudio", "true"))
             mandatory.add(MediaConstraints.KeyValuePair("OfferToReceiveVideo", video.toString()))
+            if (iceRestart) mandatory.add(MediaConstraints.KeyValuePair("IceRestart", "true"))
         }
         if (isOffer) pc.createOffer(obs, constraints) else pc.createAnswer(obs, constraints)
     }
@@ -223,25 +253,48 @@ class RtcSession(
         if (local) pc.setLocalDescription(obs, desc) else pc.setRemoteDescription(obs, desc)
     }
 
-    /** High-quality voice: Opus at up to 64 kbit/s, with forward error correction for lossy networks. */
+    /**
+     * Clear voice: Opus in full band (48 kHz), mono, up to 64 kbit/s, variable bit rate, forward
+     * error correction for lossy networks, and no silence suppression (no clipped first words).
+     */
     private fun tuneAudio(sdp: String): String {
         val pt = Regex("a=rtpmap:(\\d+) opus/48000").find(sdp)?.groupValues?.get(1) ?: return sdp
+        val wanted = linkedMapOf(
+            "maxaveragebitrate" to "64000", "maxplaybackrate" to "48000", "useinbandfec" to "1",
+            "usedtx" to "0", "stereo" to "0", "sprop-stereo" to "0", "cbr" to "0",
+        )
         return sdp.lines().joinToString("\r\n") { line ->
-            if (line.startsWith("a=fmtp:$pt ") && !line.contains("maxaveragebitrate")) {
-                line.trimEnd() + ";maxaveragebitrate=64000" + (if (line.contains("useinbandfec")) "" else ";useinbandfec=1")
+            if (line.startsWith("a=fmtp:$pt ")) {
+                val head = "a=fmtp:$pt "
+                val params = line.removePrefix(head).trim().split(';').filter { it.isNotBlank() }
+                    .associate { kv -> kv.substringBefore('=').trim() to kv.substringAfter('=', "").trim() }.toMutableMap()
+                wanted.forEach { (k, v) -> params[k] = v }
+                head + params.entries.joinToString(";") { (k, v) -> if (v.isEmpty()) k else "$k=$v" }
             } else line
         }
     }
 
-    /** Lets video use up to 2.5 Mbit/s once connected (WebRTC still adapts to the network). */
+    /**
+     * Once connected: video may use up to 2.5 Mbit/s (1.2 on low-end phones), never starves below
+     * 150 kbit/s, and keeps its frame rate before its sharpness on a weak network; voice goes first
+     * when the network is tight (WebRTC still adapts all of it to the network).
+     */
     private fun boostBitrate() {
-        runCatching {
-            pc.senders.forEach { sender ->
-                if (sender.track()?.kind() == MediaStreamTrack.VIDEO_TRACK_KIND) {
-                    val params = sender.parameters
-                    params.encodings.forEach { it.maxBitrateBps = 2_500_000 }
-                    sender.parameters = params
+        pc.senders.forEach { sender ->
+            runCatching {
+                val params = sender.parameters
+                when (sender.track()?.kind()) {
+                    MediaStreamTrack.VIDEO_TRACK_KIND -> {
+                        params.encodings.forEach {
+                            it.maxBitrateBps = if (strongPhone) 2_500_000 else 1_200_000
+                            it.minBitrateBps = 150_000
+                            it.maxFramerate = if (strongPhone) 30 else 24
+                        }
+                        runCatching { params.degradationPreference = org.webrtc.RtpParameters.DegradationPreference.MAINTAIN_FRAMERATE }
+                    }
+                    MediaStreamTrack.AUDIO_TRACK_KIND -> params.encodings.forEach { it.bitratePriority = 4.0 }
                 }
+                sender.parameters = params
             }
         }
     }

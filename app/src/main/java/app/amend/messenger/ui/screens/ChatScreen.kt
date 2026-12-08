@@ -35,6 +35,10 @@ import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material.icons.rounded.CallReceived
+import androidx.compose.material.icons.rounded.CallMade
+import androidx.compose.material.icons.rounded.CallMissed
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.gestures.detectHorizontalDragGestures
 import androidx.compose.foundation.interaction.MutableInteractionSource
@@ -756,7 +760,11 @@ private fun GardenHeader(
     val grow = remember(garden.generation) { Animatable(if (garden.generation > 0) 0f else garden.progress) }
     LaunchedEffect(garden.progress, garden.generation) { grow.animateTo(garden.progress, spring(Spring.DampingRatioLowBouncy, 60f)) }
     var menu by remember { mutableStateOf(false) }
+    var editNickname by remember { mutableStateOf(false) }
+    var showCalls by remember { mutableStateOf(false) }
     val conv = repo.conversations.collectAsStateWithLifecycle().value[peer]
+    if (editNickname) NicknameDialog(repo, peer, conv?.nickname.orEmpty(), onDismiss = { editNickname = false })
+    if (showCalls) CallHistorySheet(conv?.messages.orEmpty(), onCall = { video -> showCalls = false; onCall(video) }, onDismiss = { showCalls = false })
     val verifiedSet by app.amend.messenger.util.Verified.hashes.collectAsStateWithLifecycle()
     val verified = !isGroup && app.amend.messenger.util.Verified.isVerified(peer, verifiedSet)
 
@@ -789,7 +797,7 @@ private fun GardenHeader(
             avatar()
             Column(Modifier.padding(start = 10.dp).weight(1f).clickable { menu = true }) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
-                    Text(profileName, color = Color.White, style = MaterialTheme.typography.titleMedium, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f, fill = false))
+                    Text(conv?.nickname?.takeIf { it.isNotBlank() && !isGroup } ?: profileName, color = Color.White, style = MaterialTheme.typography.titleMedium, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f, fill = false))
                     if (verified) Icon(
                         androidx.compose.material.icons.Icons.Rounded.Verified, contentDescription = "Verified",
                         tint = Color.White, modifier = Modifier.padding(start = 4.dp).size(16.dp),
@@ -818,6 +826,11 @@ private fun GardenHeader(
                         DropdownMenuItem(text = { Text("Rename garden") }, onClick = { menu = false; onRename() })
                         DropdownMenuItem(text = { Text("Leave garden") }, onClick = { menu = false; onLeave() })
                     } else {
+                        DropdownMenuItem(
+                            text = { Text(if (conv?.nickname.isNullOrBlank()) "Set a nickname" else "Nickname · " + conv?.nickname) },
+                            onClick = { menu = false; editNickname = true },
+                        )
+                        DropdownMenuItem(text = { Text("Call history") }, onClick = { menu = false; showCalls = true })
                         DropdownMenuItem(
                             text = { Text(if (verified) "Security code · verified ✓" else "Verify security code") },
                             onClick = { menu = false; onVerify() },
@@ -1550,4 +1563,100 @@ private fun ChatInput(
             }
         },
     )
+}
+
+/** A name only you see for a friend, shown everywhere in place of the name they chose. */
+@Composable
+private fun NicknameDialog(repo: AmendRepository, peer: String, current: String, onDismiss: () -> Unit) {
+    var name by remember { mutableStateOf(current) }
+    val haptics = rememberHaptics()
+    androidx.compose.material3.AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text("Nickname") },
+        text = {
+            Column {
+                Text(
+                    "A name only you see for this friend. It's kept on this phone and never sent to anyone.",
+                    style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+                Spacer(Modifier.height(12.dp))
+                androidx.compose.material3.OutlinedTextField(
+                    value = name, onValueChange = { name = it.take(40) }, singleLine = true,
+                    label = { Text("Nickname") }, modifier = Modifier.fillMaxWidth(),
+                )
+            }
+        },
+        confirmButton = {
+            androidx.compose.material3.TextButton(onClick = { haptics.success(); repo.setNickname(peer, name); onDismiss() }) { Text("Save") }
+        },
+        dismissButton = {
+            if (current.isNotBlank()) androidx.compose.material3.TextButton(onClick = { haptics.tap(); repo.setNickname(peer, ""); onDismiss() }) { Text("Remove nickname") }
+            else androidx.compose.material3.TextButton(onClick = onDismiss) { Text("Cancel") }
+        },
+    )
+}
+
+/** Every call with this friend, newest first, with buttons to call again. */
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun CallHistorySheet(messages: List<ChatMessage>, onCall: (Boolean) -> Unit, onDismiss: () -> Unit) {
+    val calls = remember(messages) {
+        messages.filter { it.type == MessageType.CALL }
+            .mapNotNull { m -> app.amend.messenger.data.CallLog.fromJson(m.extra)?.let { it to m } }
+            .sortedByDescending { it.first.startedAt }
+    }
+    androidx.compose.material3.ModalBottomSheet(onDismissRequest = onDismiss) {
+        Column(Modifier.fillMaxWidth().padding(horizontal = 20.dp).navigationBarsPadding()) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text("Call history", style = MaterialTheme.typography.titleLarge, modifier = Modifier.weight(1f))
+                IconButton(onClick = { onCall(false) }) { Icon(Icons.Rounded.Call, contentDescription = "Voice call", tint = MaterialTheme.colorScheme.primary) }
+                IconButton(onClick = { onCall(true) }) { Icon(Icons.Rounded.Videocam, contentDescription = "Video call", tint = MaterialTheme.colorScheme.primary) }
+            }
+            Spacer(Modifier.height(8.dp))
+            if (calls.isEmpty()) {
+                Text(
+                    "No calls yet. Calls with this friend will be listed here.",
+                    style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.padding(vertical = 24.dp),
+                )
+            }
+            androidx.compose.foundation.lazy.LazyColumn(Modifier.fillMaxWidth().heightIn(max = 460.dp)) {
+                items(calls.size) { i ->
+                    val (log, _) = calls[i]
+                    val missed = log.outcome == app.amend.messenger.data.CallOutcome.MISSED ||
+                        (!log.outgoing && log.outcome != app.amend.messenger.data.CallOutcome.COMPLETED)
+                    val color = if (missed) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurface
+                    val whenText = remember(log.startedAt) {
+                        java.time.format.DateTimeFormatter.ofPattern("d MMM yyyy · HH:mm")
+                            .format(java.time.Instant.ofEpochSecond(log.startedAt).atZone(java.time.ZoneId.systemDefault()))
+                    }
+                    Row(Modifier.fillMaxWidth().padding(vertical = 10.dp), verticalAlignment = Alignment.CenterVertically) {
+                        Box(
+                            Modifier.size(40.dp).clip(CircleShape).background(MaterialTheme.colorScheme.surfaceVariant),
+                            contentAlignment = Alignment.Center,
+                        ) {
+                            Icon(
+                                when {
+                                    missed -> Icons.Rounded.CallMissed
+                                    log.outgoing -> Icons.Rounded.CallMade
+                                    else -> Icons.Rounded.CallReceived
+                                },
+                                contentDescription = null, tint = if (missed) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.primary,
+                                modifier = Modifier.size(20.dp),
+                            )
+                        }
+                        Spacer(Modifier.width(12.dp))
+                        Column(Modifier.weight(1f)) {
+                            Text(log.label(), style = MaterialTheme.typography.bodyLarge, color = color, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                            Text(whenText, style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        }
+                        IconButton(onClick = { onCall(log.video) }) {
+                            Icon(if (log.video) Icons.Rounded.Videocam else Icons.Rounded.Call, contentDescription = if (log.video) "Video call" else "Voice call")
+                        }
+                    }
+                }
+            }
+            Spacer(Modifier.height(12.dp))
+        }
+    }
 }
