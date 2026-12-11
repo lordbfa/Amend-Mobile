@@ -21,7 +21,8 @@
 }
 
 # Built-in Tor (tor-android): JNI and the control-port library are called by name
--keep class org.torproject.jni.** { *; }
+-keep class org.torproject.jni.TorService { *; }
+-keep class org.torproject.jni.TorService$* { *; }
 -keep class net.freehaven.tor.control.** { *; }
 -dontwarn net.freehaven.tor.control.**
 
