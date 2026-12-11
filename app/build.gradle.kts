@@ -161,7 +161,7 @@ dependencies {
     implementation("com.google.android.gms:play-services-wearable:19.0.0")
     // Nearby pulls in an old androidx.fragment; activity-result APIs need >= 1.3
     implementation("androidx.fragment:fragment-ktx:1.8.5")
-    implementation("io.getstream:stream-webrtc-android:1.3.7")
+    implementation("io.getstream:stream-webrtc-android:1.3.10")
     implementation("org.osmdroid:osmdroid-android:6.1.20")
     // 0.19.0+ ships 16 KB-aligned 64-bit libsecp256k1 and still builds with Kotlin 2.1
     implementation("fr.acinq.secp256k1:secp256k1-kmp-jni-android:0.19.0")
@@ -170,8 +170,9 @@ dependencies {
     implementation("org.signal:libsignal-android:0.86.5")
     coreLibraryDesugaring("com.android.tools:desugar_jdk_libs:2.1.5")
     // Tor inside amend (Guardian Project, the library Orbot is built on). BSD-3-Clause.
-    implementation("info.guardianproject:tor-android:0.4.8.17.2")
-    implementation("info.guardianproject:jtorctl:0.4.5.7")
+    // 0.4.9.x: Tor's directory authorities stopped accepting 0.4.8 in September 2026. Since
+    // 0.4.9.18 the control-port classes (jtorctl) are inside tor-android itself.
+    implementation("info.guardianproject:tor-android:0.4.9.18.1")
 
     testImplementation("junit:junit:4.13.2")
     testImplementation("org.jetbrains.kotlinx:kotlinx-coroutines-test:1.9.0")

@@ -34,8 +34,34 @@ object CrashLog {
             append("Android ").append(Build.VERSION.RELEASE).append(" (API ").append(Build.VERSION.SDK_INT).append("), ")
             append(Build.MANUFACTURER).append(' ').append(Build.MODEL).append('\n')
             append("time ").append(System.currentTimeMillis()).append(", thread ").append(thread.name).append("\n\n")
-            append(trace)
+            append(redact(trace))
         }.take(MAX_CHARS)
+    }
+
+    private val frame = Regex("\\s*at [\\w$.<>/-]+\\([\\w$.-]*(:\\d+)?\\)")
+
+    private val secrets = listOf(
+        // keys, ids and signatures (hex), and Nostr keys or links (npub, nsec, nprofile, nevent…)
+        Regex("\\b[0-9a-fA-F]{32,}\\b"),
+        Regex("\\b(npub|nsec|nprofile|nevent|naddr|note|ncryptsec)1[02-9ac-hj-np-z]{20,}\\b"),
+        // long base64 (sealed data, SDP fingerprints, tokens)
+        Regex("[A-Za-z0-9+/_-]{40,}={0,2}"),
+        // addresses: e-mail, IPv4, IPv6
+        Regex("[\\w.+-]+@[\\w-]+\\.[\\w.-]+"),
+        Regex("\\b\\d{1,3}(\\.\\d{1,3}){3}\\b"),
+        Regex("\\b([0-9a-fA-F]{1,4}:){3,7}[0-9a-fA-F]{1,4}\\b"),
+        // coordinates (SOS, live location, eco reports)
+        Regex("-?\\d{1,3}\\.\\d{4,}"),
+    )
+
+    /**
+     * The trace says where the error happened; an error's message can still carry data (a key,
+     * an address, a place). Those are blanked before anything is written.
+     */
+    internal fun redact(text: String): String = text.lineSequence().joinToString("\n") { line ->
+        // "at app.amend…(File.kt:42)" lines are code locations only; everything else is cleaned
+        if (frame.matches(line)) line
+        else secrets.fold(line.take(400)) { acc, re -> re.replace(acc, "[…]") }
     }
 
     /** The details of the last time amend closed, if it did. */
