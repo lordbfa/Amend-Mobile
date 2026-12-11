@@ -250,18 +250,18 @@ object CallManager {
         startAudio(speakerOn = video)
         Tones.ringback(true)
         scope.launch {
+            var s: RtcSession? = null
             try {
-                val s = newSession(video, CallPrefs(context).resolveIceServers())
+                val servers = CallPrefs(context).resolveIceServers()
+                // hung up while the servers were looked up: never turn the microphone or camera on
+                if (!stillOn(id)) return@launch
+                s = newSession(video, servers)
                 val sdp = s.createOffer()
-                if (_state.value.callId != id || !_state.value.active) { // cancelled meanwhile
-                    s.close()
-                    if (session === s) session = null
-                    return@launch
-                }
+                if (!stillOn(id)) { drop(s); return@launch } // cancelled meanwhile
                 val sent = r.sendCallSignal(peer, CallSignal(peer, CallSignal.OFFER, id, video, sdp))
                 if (sent == 0) finish(CallOutcome.FAILED, "No connection to the network")
             } catch (e: Exception) {
-                finish(CallOutcome.FAILED, "Couldn't start the call")
+                if (stillOn(id)) finish(CallOutcome.FAILED, "Couldn't start the call") else s?.let { drop(it) }
             }
         }
         timeoutJob?.cancel()
@@ -368,19 +368,18 @@ object CallManager {
         CallService.start(context, st.video)
         startAudio(speakerOn = st.video)
         scope.launch {
+            var s: RtcSession? = null
             try {
-                val s = newSession(st.video, CallPrefs(context).resolveIceServers())
+                val servers = CallPrefs(context).resolveIceServers()
+                if (!stillOn(st.callId)) return@launch
+                s = newSession(st.video, servers)
                 val sdp = s.answer(offer.sdp!!)
-                if (_state.value.callId != st.callId || !_state.value.active) {
-                    s.close()
-                    if (session === s) session = null
-                    return@launch
-                }
+                if (!stillOn(st.callId)) { drop(s); return@launch }
                 val sent = repo?.sendCallSignal(st.peer, CallSignal(st.peer, CallSignal.ANSWER, st.callId, st.video, sdp)) ?: 0
                 if (sent == 0) finish(CallOutcome.FAILED, "No connection to the network")
                 else watchConnecting(st.callId)
             } catch (e: Exception) {
-                finish(CallOutcome.FAILED, "Couldn't connect")
+                if (stillOn(st.callId)) finish(CallOutcome.FAILED, "Couldn't connect") else s?.let { drop(it) }
             }
         }
     }
@@ -419,6 +418,19 @@ object CallManager {
                 launchSend(CallSignal(st.peer, CallSignal.HANGUP, id, st.video))
                 finish(CallOutcome.FAILED, "Couldn't connect — try adding a TURN server in settings")
             }
+        }
+    }
+
+    /** This call is still the one going on (not hung up, not replaced by another). */
+    private fun stillOn(id: String) = _state.value.callId == id && _state.value.active
+
+    /** Closes a session that belongs to a call that is over: microphone and camera off. */
+    private fun drop(s: RtcSession) {
+        runCatching { s.close() }
+        if (session === s) {
+            session = null
+            _localVideo.value = null
+            _remoteVideo.value = null
         }
     }
 

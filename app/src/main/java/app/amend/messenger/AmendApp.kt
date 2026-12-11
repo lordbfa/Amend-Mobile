@@ -296,6 +296,8 @@ class AmendApp : Application() {
         runCatching { app.amend.messenger.util.IntentAuth.reset(this) }
         runCatching { app.amend.messenger.util.Mesh.wipe() }
         runCatching { File(filesDir, "mesh.json").delete() }
+        // an error report from before could mention this identity
+        runCatching { app.amend.messenger.util.CrashLog.clear(this) }
         // photos, voice and video drafts, avatars; map tiles hold nothing personal and stay
         runCatching { cacheDir.listFiles()?.filter { it.name != "osmdroid" }?.forEach { it.deleteRecursively() } }
         runCatching { Notifications.cancelAll(this) }
