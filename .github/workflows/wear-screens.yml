@@ -1,6 +1,7 @@
 name: Wear OS screenshots
 # Renders the real watch app screens (454 x 454) for the Google Play Wear OS listing and
-# publishes them to the wear-screenshots branch. Run by hand, or when the watch app changes.
+# keeps them as the run's "wear-screens" artifact (30 days). Run by hand, or when the watch
+# app changes.
 on:
   workflow_dispatch:
   push:
@@ -12,8 +13,7 @@ jobs:
   screens:
     runs-on: ubuntu-latest
     timeout-minutes: 30
-    # the build runs third-party Gradle code, so it gets a read-only token; publishing is a
-    # separate job that runs no build at all
+    # read-only: nothing is pushed anywhere
     permissions:
       contents: read
     steps:
@@ -35,22 +35,4 @@ jobs:
         with:
           name: wear-screens
           path: wear/screenshots/*.png
-          retention-days: 3
-  publish:
-    needs: screens
-    runs-on: ubuntu-latest
-    timeout-minutes: 10
-    permissions:
-      contents: write
-    steps:
-      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
-        with:
-          name: wear-screens
-          path: /tmp/pub
-      - name: Publish to the wear-screenshots branch
-        env:
-          TOKEN: ${{ github.token }}
-        run: |
-          cd /tmp/pub && git init -q -b wear-screenshots && git add . \
-            && git -c user.name=ci -c user.email=ci@users.noreply.github.com commit -qm "Wear OS screenshots" \
-            && git push -qf "https://x-access-token:$TOKEN@github.com/$GITHUB_REPOSITORY.git" HEAD:wear-screenshots
+          retention-days: 30
