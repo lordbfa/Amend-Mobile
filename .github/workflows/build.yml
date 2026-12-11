@@ -72,6 +72,17 @@ jobs:
           AMEND_RELEASE_KEY_PASSWORD: ${{ secrets.AMEND_RELEASE_KEY_PASSWORD }}
         run: ./gradlew :app:assembleDebug :app:assembleRelease :wear:assembleDebug :wear:assembleRelease --stacktrace 2>&1 | tee -a build-output.txt; exit ${PIPESTATUS[0]}
 
+      # Which code calls window APIs that Android 15 deprecated (Play's edge-to-edge warning).
+      - name: Deprecated window API callers
+        continue-on-error: true
+        run: |
+          apk=$(ls app/build/outputs/apk/release/*.apk | head -1)
+          dd=$(ls -d $ANDROID_HOME/build-tools/*/ | sort -V | tail -1)dexdump
+          tmp=$(mktemp -d); unzip -q -o "$apk" 'classes*.dex' -d "$tmp"
+          for f in "$tmp"/classes*.dex; do "$dd" -d "$f"; done > "$tmp/dump.txt" 2>/dev/null
+          python3 tools/ci/find_calls.py "$tmp/dump.txt" app/build/outputs/mapping/release/mapping.txt | tee callers.txt
+          while IFS= read -r l; do echo "::notice title=window API::$l"; done < callers.txt
+
       # Report which bundled native libraries are not yet aligned for 16 KB memory pages
       # (Android 15+; Google Play hard-enforces this from 1 Feb 2027). Checks the p_align of
       # every LOAD segment in every 64-bit .so — 16 KB means >= 0x4000 (16384). Only arm64-v8a
