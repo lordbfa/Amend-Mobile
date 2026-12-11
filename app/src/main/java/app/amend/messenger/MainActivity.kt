@@ -76,7 +76,8 @@ class MainActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
         // Edge-to-edge: the theme makes the bars transparent and this lets amend draw behind them.
         // (androidx's enableEdgeToEdge() calls Window APIs that Android 15 deprecated.)
-        androidx.core.view.WindowCompat.setDecorFitsSystemWindows(window, false)
+        // Android 15+ always does this for apps that target it.
+        if (android.os.Build.VERSION.SDK_INT < 35) androidx.core.view.WindowCompat.setDecorFitsSystemWindows(window, false)
         // Screenshots: your own screens can be captured; chats and other people's profiles
         // can't (see ScreenProtection / SecureScreen). Recent apps shows a blank preview while
         // protection is on. All of it can be switched off in Settings → Privacy & security.
