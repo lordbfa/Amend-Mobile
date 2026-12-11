@@ -1,5 +1,8 @@
 package app.amend.messenger.ui.components
 
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.isImeVisible
 import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.RepeatMode
 import androidx.compose.animation.core.animateFloat
@@ -390,11 +393,15 @@ private class Mote(val x: Float, val y: Float, val size: Float, val speed: Float
  * faint, never in the way of a touch. Off in Efficiency mode, with lite animations, or when the
  * user turns theme effects off.
  */
+@OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
 @Composable
 fun ThemeAmbience(modifier: Modifier = Modifier) {
     val theme = AppThemes.current
     val kind = theme.look.ambience
     if (kind == Ambience.NONE || LocalEfficiency.current || !AppThemes.effects) return
+    // while typing, the drifting decoration rests: every keyboard (Gboard, Ridmik, SwiftKey,
+    // Samsung…) gets the whole frame time for its own work, also on slower phones
+    if (WindowInsets.isImeVisible) return
     val dark = LocalDark.current
     val motes = remember(kind) {
         val r = Random(kind.ordinal + 11)
@@ -406,7 +413,8 @@ fun ThemeAmbience(modifier: Modifier = Modifier) {
     )
     val accent = if (dark) theme.accentDark else theme.accentLight
     val ornament = theme.look.ornament
-    Canvas(modifier) {
+    // its own layer: each animation frame redraws only the motes, never the screen below them
+    Canvas(modifier.graphicsLayer()) {
         val w = size.width; val h = size.height
         val u = 1.dp.toPx()
         val tau = 2 * PI.toFloat()

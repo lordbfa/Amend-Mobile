@@ -1,12 +1,16 @@
 plugins {
     id("com.android.application")
-    id("org.jetbrains.kotlin.android")
     id("org.jetbrains.kotlin.plugin.compose")
 }
 
 android {
     namespace = "app.amend.messenger"
-    compileSdk = 36
+    // Android 17 (API 37.2): what current AndroidX (Compose 1.13, tor-android 0.4.9) is built against
+    compileSdk {
+        version = release(37) {
+            minorApiLevel = 2
+        }
+    }
 
     defaultConfig {
         applicationId = "app.amend.messenger"
@@ -118,7 +122,7 @@ kotlin {
 }
 
 dependencies {
-    val composeBom = platform("androidx.compose:compose-bom:2024.12.01")
+    val composeBom = platform("androidx.compose:compose-bom:2026.12.00")
     implementation(composeBom)
     implementation("androidx.compose.ui:ui")
     implementation("androidx.compose.ui:ui-graphics")
@@ -179,8 +183,3 @@ dependencies {
     testImplementation("org.jetbrains.kotlinx:kotlinx-coroutines-test:1.9.0")
 }
 
-// tor-android 0.4.9.x is built with compileSdk 37 and its AAR asks apps to compile with 37,
-// which needs Android Gradle Plugin 9. The library itself uses nothing newer than API 24
-// (one service, two raw geoip files, TorService + GeoipUtils), so this one check is skipped
-// until amend moves to AGP 9. Everything else in the build is unchanged.
-tasks.matching { it.name.startsWith("check") && it.name.endsWith("AarMetadata") }.configureEach { enabled = false }

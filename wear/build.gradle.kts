@@ -1,14 +1,18 @@
 plugins {
     id("com.android.application")
-    id("org.jetbrains.kotlin.android")
     id("org.jetbrains.kotlin.plugin.compose")
     // Renders the real watch screens to PNGs (Play Store screenshots): ./gradlew :wear:recordRoborazziDebug
-    id("io.github.takahirom.roborazzi") version "1.36.0"
+    id("io.github.takahirom.roborazzi") version "1.81.0"
 }
 
 android {
     namespace = "app.amend.wear"
-    compileSdk = 36
+    // Android 17 (API 37.2): what current AndroidX (Compose 1.13, tor-android 0.4.9) is built against
+    compileSdk {
+        version = release(37) {
+            minorApiLevel = 2
+        }
+    }
 
     defaultConfig {
         // Same app id as the phone app: Wear OS pairs them and Google Play ships them together.
@@ -70,7 +74,7 @@ kotlin {
 }
 
 dependencies {
-    val composeBom = platform("androidx.compose:compose-bom:2024.12.01")
+    val composeBom = platform("androidx.compose:compose-bom:2026.12.00")
     implementation(composeBom)
     implementation("androidx.compose.ui:ui")
     implementation("androidx.activity:activity-compose:1.9.3")
@@ -88,10 +92,10 @@ dependencies {
 
     testImplementation(composeBom)
     testImplementation("junit:junit:4.13.2")
-    testImplementation("org.robolectric:robolectric:4.14.1")
+    testImplementation("org.robolectric:robolectric:4.18.1")
     testImplementation("androidx.compose.ui:ui-test-junit4")
-    testImplementation("io.github.takahirom.roborazzi:roborazzi:1.36.0")
-    testImplementation("io.github.takahirom.roborazzi:roborazzi-compose:1.36.0")
-    testImplementation("io.github.takahirom.roborazzi:roborazzi-junit-rule:1.36.0")
+    testImplementation("io.github.takahirom.roborazzi:roborazzi:1.81.0")
+    testImplementation("io.github.takahirom.roborazzi:roborazzi-compose:1.81.0")
+    testImplementation("io.github.takahirom.roborazzi:roborazzi-junit-rule:1.81.0")
     debugImplementation("androidx.compose.ui:ui-test-manifest")
 }

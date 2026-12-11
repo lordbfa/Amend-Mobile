@@ -169,6 +169,17 @@ val LocalDark = staticCompositionLocalOf { true }
 fun AmendTheme(efficiency: Boolean = false, liteMotion: Boolean = false, content: @Composable () -> Unit) {
     val dark = isSystemInDarkTheme() || efficiency // efficiency mode forces dark (saves power on OLED)
     // lite animations calm the motion like efficiency mode, but leave the look (light/dark) alone
+    // status and navigation bar icons follow amend's own light/dark look (not just the system's)
+    val view = androidx.compose.ui.platform.LocalView.current
+    if (!view.isInEditMode) androidx.compose.runtime.LaunchedEffect(dark) {
+        (view.context as? android.app.Activity)?.window?.let { w ->
+            androidx.core.view.WindowCompat.getInsetsController(w, w.decorView).apply {
+                isAppearanceLightStatusBars = !dark
+                // Android 8–9 keep light buttons on the theme's dark scrim
+                isAppearanceLightNavigationBars = !dark && android.os.Build.VERSION.SDK_INT >= 29
+            }
+        }
+    }
     CompositionLocalProvider(LocalEfficiency provides (efficiency || liteMotion), LocalDark provides dark) {
         val base = if (dark) DarkColors else LightColors
         val theme = AppThemes.current

@@ -239,7 +239,11 @@ fun ChatScreen(repo: AmendRepository, peer: String, onBack: () -> Unit, onOpenCh
         }
     }
 
-    Column(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background).themeWallpaper(app.amend.messenger.ui.theme.LocalDark.current).imePadding()) {
+    // the theme's wallpaper sits in its own layer at full screen size: typing, the cursor and the
+    // keyboard opening or resizing (some keyboards change height on every key) never redraw it
+    Box(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)) {
+    Box(Modifier.matchParentSize().graphicsLayer().themeWallpaper(app.amend.messenger.ui.theme.LocalDark.current))
+    Column(Modifier.fillMaxSize().imePadding()) {
         // Header with the shared garden growing behind the name
         GardenHeader(
             repo = repo, peer = peer, garden = garden, profileName = repo.displayName(peer),
@@ -522,6 +526,7 @@ fun ChatScreen(repo: AmendRepository, peer: String, onBack: () -> Unit, onOpenCh
             }
             }
         }
+    }
     }
 
     if (showLive) {
