@@ -5,7 +5,12 @@ plugins {
 
 android {
     namespace = "app.amend.messenger"
-    compileSdk = 37
+    // Android 17 (API 37.2): what current AndroidX (Compose 1.13, tor-android 0.4.9) is built against
+    compileSdk {
+        version = release(37) {
+            minorApiLevel = 2
+        }
+    }
 
     defaultConfig {
         applicationId = "app.amend.messenger"

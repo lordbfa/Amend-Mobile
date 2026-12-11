@@ -7,7 +7,12 @@ plugins {
 
 android {
     namespace = "app.amend.wear"
-    compileSdk = 37
+    // Android 17 (API 37.2): what current AndroidX (Compose 1.13, tor-android 0.4.9) is built against
+    compileSdk {
+        version = release(37) {
+            minorApiLevel = 2
+        }
+    }
 
     defaultConfig {
         // Same app id as the phone app: Wear OS pairs them and Google Play ships them together.
