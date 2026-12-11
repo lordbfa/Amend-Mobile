@@ -10,7 +10,6 @@ import android.os.Bundle
 import android.util.Rational
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
-import androidx.activity.enableEdgeToEdge
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
@@ -75,7 +74,9 @@ class MainActivity : ComponentActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        enableEdgeToEdge()
+        // Edge-to-edge: the theme makes the bars transparent and this lets amend draw behind them.
+        // (androidx's enableEdgeToEdge() calls Window APIs that Android 15 deprecated.)
+        androidx.core.view.WindowCompat.setDecorFitsSystemWindows(window, false)
         // Screenshots: your own screens can be captured; chats and other people's profiles
         // can't (see ScreenProtection / SecureScreen). Recent apps shows a blank preview while
         // protection is on. All of it can be switched off in Settings → Privacy & security.

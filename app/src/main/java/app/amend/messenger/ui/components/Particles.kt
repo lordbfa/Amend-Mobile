@@ -1,5 +1,6 @@
 package app.amend.messenger.ui.components
 
+import androidx.compose.ui.graphics.graphicsLayer
 import app.amend.messenger.ui.theme.Brand
 
 import androidx.compose.foundation.Canvas
@@ -117,7 +118,7 @@ fun ParticleLayer(field: ParticleField, modifier: Modifier = Modifier) {
             }
         }
     }
-    Canvas(modifier) {
+    Canvas(modifier.graphicsLayer()) {
         if (field.frame.longValue == 0L) return@Canvas // read to redraw every frame (only while animating)
         field.snapshot().forEach { p ->
             val alpha = (1f - p.life / p.maxLife).coerceIn(0f, 1f)

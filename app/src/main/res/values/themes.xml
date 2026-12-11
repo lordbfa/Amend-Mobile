@@ -1,8 +1,11 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
+    <!-- Edge-to-edge from the theme, not from code: the app draws behind the system bars and
+         no Window colour API (deprecated in Android 15) is ever called. Android 8–9: a light
+         scrim behind the navigation buttons so they stay readable on any screen. -->
     <style name="Theme.Amend" parent="android:Theme.Material.NoActionBar">
         <item name="android:windowBackground">@color/splash</item>
         <item name="android:statusBarColor">@android:color/transparent</item>
-        <item name="android:navigationBarColor">@android:color/transparent</item>
+        <item name="android:navigationBarColor">#66000000</item>
     </style>
 </resources>
