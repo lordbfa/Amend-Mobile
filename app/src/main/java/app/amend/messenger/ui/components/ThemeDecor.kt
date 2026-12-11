@@ -1,6 +1,8 @@
 package app.amend.messenger.ui.components
 
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.isImeVisible
 import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.RepeatMode
 import androidx.compose.animation.core.animateFloat
@@ -399,7 +401,7 @@ fun ThemeAmbience(modifier: Modifier = Modifier) {
     if (kind == Ambience.NONE || LocalEfficiency.current || !AppThemes.effects) return
     // while typing, the drifting decoration rests: every keyboard (Gboard, Ridmik, SwiftKey,
     // Samsung…) gets the whole frame time for its own work, also on slower phones
-    if (androidx.compose.foundation.layout.WindowInsets.isImeVisible) return
+    if (WindowInsets.isImeVisible) return
     val dark = LocalDark.current
     val motes = remember(kind) {
         val r = Random(kind.ordinal + 11)
