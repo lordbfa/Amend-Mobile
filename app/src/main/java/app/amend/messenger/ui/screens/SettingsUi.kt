@@ -404,7 +404,7 @@ private fun WatchTextCard() {
 @Composable
 private fun LinkedWatches() {
     val context = LocalContext.current
-    val version by app.amend.messenger.util.WatchLinks.version.collectAsState()
+    val version by app.amend.messenger.util.WatchLinks.version.collectAsStateWithLifecycle()
     val links = remember(version) { app.amend.messenger.util.WatchLinks.all(context) }
     Column(Modifier.fillMaxWidth().padding(horizontal = 4.dp, vertical = 6.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
         Text("Linked watches", style = MaterialTheme.typography.titleSmall)
