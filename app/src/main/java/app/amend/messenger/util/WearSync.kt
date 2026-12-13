@@ -61,6 +61,8 @@ object WearSync {
     fun attach(context: Context, repo: AmendRepository) {
         val app = context.applicationContext
         job?.cancel()
+        // older versions kept one unsealed copy for any amend watch: remove it
+        scope.launch { runCatching { Tasks.await(Wearable.getDataClient(app).deleteDataItems(android.net.Uri.parse("wear://*$LEGACY_STATE_PATH"))) } }
         job = scope.launch {
             combine(repo.conversations, repo.profiles, repo.eco, StepTracker.ui) { _, _, _, _ -> Unit }
                 .debounce(1500)

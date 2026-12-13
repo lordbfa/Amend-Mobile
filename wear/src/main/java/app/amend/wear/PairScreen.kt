@@ -21,7 +21,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.asImageBitmap
-import androidx.compose.ui.graphics.FilterQuality
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
@@ -49,7 +48,7 @@ internal fun PairScreen(qr: Bitmap? = null) {
         if (code == null) {
             code = runCatching {
                 val text = WatchPairing.qrText(context)
-                withContext(Dispatchers.Default) { WatchPairing.qrBitmap(text, 220) }
+                withContext(Dispatchers.Default) { WatchPairing.qrBitmap(text, 480) }
             }.getOrNull()
             failed = code == null
         }
@@ -70,7 +69,7 @@ internal fun PairScreen(qr: Bitmap? = null) {
                 ) {
                     val b = code
                     when {
-                        b != null -> Image(b.asImageBitmap(), contentDescription = "Link code", filterQuality = FilterQuality.None, modifier = Modifier.fillMaxSize())
+                        b != null -> Image(b.asImageBitmap(), contentDescription = "Link code", modifier = Modifier.fillMaxSize())
                         failed -> Text("Couldn't make a code. Is the watch connected to your phone?", fontSize = 11.sp, color = androidx.compose.ui.graphics.Color.Black, textAlign = TextAlign.Center)
                         else -> CircularProgressIndicator(indicatorColor = Amend.Green)
                     }
