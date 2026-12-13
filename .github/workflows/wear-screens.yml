@@ -31,8 +31,6 @@ jobs:
         if: failure()
         run: |
           grep -E "^e: |error:|FAILED|Exception" out.txt | head -40 | while IFS= read -r l; do echo "::error::$l"; done
-      - name: Print the link and home screens (for review in the log)
-        run: for f in wear/screenshots/0_link.png wear/screenshots/1_home.png; do echo "IMG $f"; base64 -w0 "$f"; echo; done
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:
           name: wear-screens
