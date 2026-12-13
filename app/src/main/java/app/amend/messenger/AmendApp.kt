@@ -298,6 +298,8 @@ class AmendApp : Application() {
         runCatching { File(filesDir, "mesh.json").delete() }
         // an error report from before could mention this identity
         runCatching { app.amend.messenger.util.CrashLog.clear(this) }
+        // linked watches forget their key and their copy of the chats
+        runCatching { app.amend.messenger.util.WearSync.forgetAll(this) }
         // photos, voice and video drafts, avatars; map tiles hold nothing personal and stay
         runCatching { cacheDir.listFiles()?.filter { it.name != "osmdroid" }?.forEach { it.deleteRecursively() } }
         runCatching { Notifications.cancelAll(this) }

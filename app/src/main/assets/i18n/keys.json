@@ -932,5 +932,12 @@
 "A name only you see for this friend. It's kept on this phone and never sent to anyone.",
 "Remove nickname",
 "Call history",
-"No calls yet. Calls with this friend will be listed here."
+"No calls yet. Calls with this friend will be listed here.",
+"Linked watches",
+"No watch linked. Open amend on your Wear OS watch, then scan the code it shows with the scan button on the Chats screen.",
+"Unlink",
+"Watch linked",
+"Couldn't reach the watch. Keep it near your phone and try again.",
+"Linking your watch…",
+"That watch code isn't complete — try again"
 ]

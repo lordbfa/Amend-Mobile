@@ -49,7 +49,7 @@ class ForestTileService : TileService() {
         val progress: Float
         val footer: String
         if (s == null) {
-            body = text("Open amend on your phone", Typography.TYPOGRAPHY_BODY1, white)
+            body = text(if (WatchPairing.load(this)) "Waiting for your phone" else "Tap to link your phone", Typography.TYPOGRAPHY_BODY1, white)
             progress = 0f
             footer = "🌱"
         } else if (!s.stepsEnabled) {

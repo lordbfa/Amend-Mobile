@@ -37,7 +37,13 @@ import org.json.JSONObject
  * encrypt and send. Nothing is sent unless a watch with amend installed is nearby.
  */
 object WearSync {
-    const val STATE_PATH = "/amend/state"
+    /** Older versions wrote one unsealed copy here; it's deleted when a watch is linked. */
+    private const val LEGACY_STATE_PATH = "/amend/state"
+    /** Each linked watch gets its own sealed copy at /amend/state/<watch node id>. */
+    const val STATE_PREFIX = "/amend/state/"
+    const val PAIRED_PATH = "/amend/paired"
+    const val UNPAIRED_PATH = "/amend/unpaired"
+    const val UNLINK_PATH = "/amend/unlink"
     const val SEND_PATH = "/amend/send"
     const val READ_PATH = "/amend/read"
     const val REFRESH_PATH = "/amend/refresh"
@@ -68,19 +74,74 @@ object WearSync {
         scope.launch { runCatching { push(context.applicationContext, repo, force = true) } }
     }
 
-    private fun watchNearby(context: Context): Boolean = runCatching {
+    private fun reachableWatches(context: Context): Set<String> = runCatching {
         Tasks.await(Wearable.getCapabilityClient(context).getCapability(WATCH_CAPABILITY, CapabilityClient.FILTER_REACHABLE))
-            .nodes.isNotEmpty()
-    }.getOrDefault(false)
+            .nodes.map { it.id }.toSet()
+    }.getOrDefault(emptySet())
 
+    /** Sends each linked watch that's nearby its own copy, sealed with that watch's key. */
     private fun push(context: Context, repo: AmendRepository, force: Boolean = false) {
-        if (!force && !watchNearby(context)) return
+        val links = WatchLinks.all(context)
+        if (links.isEmpty()) return
+        val near = reachableWatches(context)
+        val targets = if (force) links else links.filter { it.node in near }
+        if (targets.isEmpty()) return
         val json = summary(repo)
-        val req = PutDataMapRequest.create(STATE_PATH).apply {
-            dataMap.putString("json", json)
-            dataMap.putLong("at", System.currentTimeMillis()) // makes every push a change
-        }.asPutDataRequest().setUrgent()
-        Tasks.await(Wearable.getDataClient(context).putDataItem(req))
+        val data = Wearable.getDataClient(context)
+        targets.forEach { w ->
+            val path = STATE_PREFIX + w.node
+            val req = PutDataMapRequest.create(path).apply {
+                dataMap.putString("box", WatchLinks.seal(w.key, path, json))
+                dataMap.putLong("at", System.currentTimeMillis()) // makes every push a change
+            }.asPutDataRequest().setUrgent()
+            runCatching { Tasks.await(data.putDataItem(req)) }
+        }
+    }
+
+    /**
+     * A code scanned from a watch: tell that watch we saw its key, then start sending it updates.
+     * Returns the watch's name, or null if it couldn't be reached.
+     */
+    fun link(context: Context, qr: String): String? {
+        val (node, key) = WatchLinks.parse(qr) ?: return null
+        val app = context.applicationContext
+        val proof = WatchLinks.mac(key, "amend-watch-paired:$node")
+        val sent = runCatching {
+            Tasks.await(
+                Wearable.getMessageClient(app).sendMessage(node, PAIRED_PATH, JSONObject().put("proof", proof).toString().toByteArray()),
+                10, java.util.concurrent.TimeUnit.SECONDS,
+            )
+        }.isSuccess
+        if (!sent) return null
+        val name = runCatching {
+            Tasks.await(Wearable.getNodeClient(app).connectedNodes, 5, java.util.concurrent.TimeUnit.SECONDS)
+                .firstOrNull { it.id == node }?.displayName
+        }.getOrNull() ?: "Watch"
+        WatchLinks.add(app, WatchLinks.Link(node, key, name, System.currentTimeMillis()))
+        // updates from before the link (older versions sent them unsealed) are removed
+        runCatching { Tasks.await(Wearable.getDataClient(app).deleteDataItems(android.net.Uri.parse("wear://*$LEGACY_STATE_PATH"))) }
+        (app as? AmendApp)?.repository?.value?.let { repo -> scope.launch { runCatching { push(app, repo, force = true) } } }
+        return name
+    }
+
+    /** Unlink a watch: it forgets its key (if it's near), and its copy of your chats is deleted. */
+    fun unlink(context: Context, node: String) {
+        val app = context.applicationContext
+        val w = WatchLinks.all(app).firstOrNull { it.node == node }
+        WatchLinks.remove(app, node)
+        scope.launch {
+            if (w != null) runCatching {
+                val proof = WatchLinks.mac(w.key, "amend-watch-unpaired:$node")
+                Tasks.await(Wearable.getMessageClient(app).sendMessage(node, UNPAIRED_PATH, JSONObject().put("proof", proof).toString().toByteArray()))
+            }
+            runCatching { Tasks.await(Wearable.getDataClient(app).deleteDataItems(android.net.Uri.parse("wear://*$STATE_PREFIX$node"))) }
+        }
+    }
+
+    /** Sign-out / starting over: every watch link and copy goes. */
+    fun forgetAll(context: Context) {
+        WatchLinks.all(context).forEach { unlink(context, it.node) }
+        WatchLinks.clear(context)
     }
 
     private const val PREFS = "amend_privacy"
@@ -99,18 +160,6 @@ object WearSync {
         context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit().putBoolean(KEY_PREVIEWS, on).apply()
         refresh(context) // the watch drops (or gets back) the words right away
     }
-
-    /**
-     * Only a watch that has amend installed may ask this phone for anything. The Wear OS
-     * data layer already delivers messages only between apps with amend's package name and
-     * signing key; this also checks that the sender really is one of those watches.
-     */
-    private fun fromAmendWatch(context: Context, nodeId: String): Boolean = runCatching {
-        Tasks.await(
-            Wearable.getCapabilityClient(context).getCapability(WATCH_CAPABILITY, CapabilityClient.FILTER_ALL),
-            5, java.util.concurrent.TimeUnit.SECONDS,
-        ).nodes.any { it.id == nodeId }
-    }.getOrDefault(false)
 
     /** Replies the watch may send per minute: plenty for a person, not for a runaway loop. */
     private val sends = RateWindow(MAX_SENDS_PER_MINUTE, 60_000)
@@ -168,17 +217,32 @@ object WearSync {
         return root.toString()
     }
 
-    /** A reply or "read" from the watch. Runs in the listener service's background thread. */
+    /**
+     * A reply or "read" from the watch. Only a watch you linked by scanning its code is listened
+     * to, and every request must be signed with that watch's key. Runs on the listener's thread.
+     */
     fun handle(context: Context, event: MessageEvent) {
         val app = context.applicationContext as? AmendApp ?: return
-        val repo = app.repository.value ?: return
         val data = event.data ?: ByteArray(0)
         if (data.size > MAX_REQUEST_BYTES) return
-        if (!fromAmendWatch(app, event.sourceNodeId)) {
-            Log.w(TAG, "ignored a request that didn't come from an amend watch")
+        val link = WatchLinks.all(app).firstOrNull { it.node == event.sourceNodeId }
+        if (link == null) {
+            Log.w(TAG, "ignored a request from a watch that isn't linked")
             return
         }
-        val body = runCatching { JSONObject(String(data, Charsets.UTF_8)) }.getOrNull()
+        val outer = runCatching { JSONObject(String(data, Charsets.UTF_8)) }.getOrNull() ?: return
+        val p = outer.optString("p")
+        if (!WatchLinks.sameMac(outer.optString("mac"), WatchLinks.mac(link.key, event.path + "\n" + p))) {
+            Log.w(TAG, "ignored a request with a wrong signature")
+            return
+        }
+        if (event.path == UNLINK_PATH) {
+            WatchLinks.remove(app, link.node)
+            runCatching { Tasks.await(Wearable.getDataClient(app).deleteDataItems(android.net.Uri.parse("wear://*$STATE_PREFIX${link.node}"))) }
+            return
+        }
+        val repo = app.repository.value ?: return
+        val body = runCatching { JSONObject(p) }.getOrNull()
         when (event.path) {
             SEND_PATH -> {
                 val peer = body?.optString("peer").orEmpty()
@@ -192,6 +256,70 @@ object WearSync {
             READ_PATH -> body?.optString("peer")?.takeIf { it.isNotBlank() && repo.conversations.value[it] != null }?.let { repo.markRead(it) }
             REFRESH_PATH -> runCatching { push(app, repo, force = true) }
         }
+    }
+}
+
+/**
+ * Watches linked by scanning their code. Each has its own 32-byte key (from the code); the list
+ * is kept sealed with the phone's Keystore (see [SealedPrefs]).
+ */
+object WatchLinks {
+    data class Link(val node: String, val key: ByteArray, val name: String, val at: Long)
+
+    private const val PREFS = "amend_watch_links"
+    private const val NAME = "links"
+    const val QR_PREFIX = "amend-watch:1:"
+
+    private val _version = kotlinx.coroutines.flow.MutableStateFlow(0)
+    /** Changes whenever a watch is linked or unlinked (for the settings screen). */
+    val version: kotlinx.coroutines.flow.StateFlow<Int> = _version
+
+    private fun prefs(c: Context) = c.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+
+    fun parse(qr: String): Pair<String, ByteArray>? {
+        if (!qr.startsWith(QR_PREFIX)) return null
+        val rest = qr.removePrefix(QR_PREFIX)
+        val node = rest.substringBeforeLast(":", "")
+        val key = runCatching { android.util.Base64.decode(rest.substringAfterLast(":"), android.util.Base64.URL_SAFE or android.util.Base64.NO_WRAP or android.util.Base64.NO_PADDING) }.getOrNull()
+        if (node.isBlank() || node.length > 128 || key == null || key.size != 32) return null
+        return node to key
+    }
+
+    @Synchronized
+    fun all(c: Context): List<Link> = SealedPrefs.getSet(prefs(c), NAME).mapNotNull { line ->
+        val f = line.split('|')
+        if (f.size < 4) null else runCatching {
+            Link(f[0], android.util.Base64.decode(f[1], android.util.Base64.NO_WRAP), f[2], f[3].toLong())
+        }.getOrNull()
+    }.sortedBy { it.at }
+
+    @Synchronized
+    private fun write(c: Context, links: List<Link>) {
+        SealedPrefs.putSet(prefs(c), NAME, links.map { l ->
+            listOf(l.node, android.util.Base64.encodeToString(l.key, android.util.Base64.NO_WRAP), l.name.replace("|", " ").take(60), l.at.toString()).joinToString("|")
+        }.toSet())
+        _version.value++
+    }
+
+    fun add(c: Context, link: Link) = write(c, all(c).filter { it.node != link.node } + link)
+    fun remove(c: Context, node: String) = write(c, all(c).filter { it.node != node })
+    fun clear(c: Context) { prefs(c).edit().clear().apply(); _version.value++ }
+
+    fun mac(key: ByteArray, text: String): String {
+        val m = javax.crypto.Mac.getInstance("HmacSHA256").apply { init(javax.crypto.spec.SecretKeySpec(key, "HmacSHA256")) }
+        return android.util.Base64.encodeToString(m.doFinal(text.toByteArray(Charsets.UTF_8)), android.util.Base64.NO_WRAP)
+    }
+
+    fun sameMac(a: String, b: String) =
+        java.security.MessageDigest.isEqual(a.toByteArray(Charsets.UTF_8), b.toByteArray(Charsets.UTF_8))
+
+    /** iv (12) + AES-256-GCM, bound to the data path it's stored at. */
+    fun seal(key: ByteArray, path: String, text: String): String {
+        val c = javax.crypto.Cipher.getInstance("AES/GCM/NoPadding")
+        val iv = ByteArray(12).also { java.security.SecureRandom().nextBytes(it) }
+        c.init(javax.crypto.Cipher.ENCRYPT_MODE, javax.crypto.spec.SecretKeySpec(key, "AES"), javax.crypto.spec.GCMParameterSpec(128, iv))
+        c.updateAAD(path.toByteArray(Charsets.UTF_8))
+        return android.util.Base64.encodeToString(iv + c.doFinal(text.toByteArray(Charsets.UTF_8)), android.util.Base64.NO_WRAP)
     }
 }
 

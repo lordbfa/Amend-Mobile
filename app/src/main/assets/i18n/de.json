@@ -932,5 +932,12 @@
 "Ein Name für diese Person, den nur du siehst. Er bleibt auf diesem Handy und wird an niemanden gesendet.",
 "Spitznamen entfernen",
 "Anrufverlauf",
-"Noch keine Anrufe. Anrufe mit dieser Person erscheinen hier."
+"Noch keine Anrufe. Anrufe mit dieser Person erscheinen hier.",
+"Verbundene Uhren",
+"Keine Uhr verbunden. Öffne amend auf deiner Wear-OS-Uhr und scanne den angezeigten Code mit dem Scan-Knopf im Chats-Bildschirm.",
+"Trennen",
+"Uhr verbunden",
+"Uhr nicht erreichbar. Halte sie in die Nähe deines Telefons und versuche es erneut.",
+"Uhr wird verbunden…",
+"Der Uhr-Code ist unvollständig – versuche es erneut"
 ]

@@ -932,5 +932,12 @@
 "Un nom que vous seul voyez pour cette personne. Il reste sur ce téléphone et n’est envoyé à personne.",
 "Retirer le surnom",
 "Historique des appels",
-"Pas encore d’appels. Les appels avec cette personne apparaîtront ici."
+"Pas encore d’appels. Les appels avec cette personne apparaîtront ici.",
+"Montres associées",
+"Aucune montre associée. Ouvrez amend sur votre montre Wear OS, puis scannez le code affiché avec le bouton de scan de l'écran Discussions.",
+"Dissocier",
+"Montre associée",
+"Impossible de joindre la montre. Gardez-la près de votre téléphone et réessayez.",
+"Association de la montre…",
+"Le code de la montre est incomplet, réessayez"
 ]

@@ -932,5 +932,12 @@
 "Un nombre que solo ves tú para esta persona. Se queda en este móvil y no se envía a nadie.",
 "Quitar apodo",
 "Historial de llamadas",
-"Aún no hay llamadas. Las llamadas con esta persona aparecerán aquí."
+"Aún no hay llamadas. Las llamadas con esta persona aparecerán aquí.",
+"Relojes vinculados",
+"No hay ningún reloj vinculado. Abre amend en tu reloj Wear OS y escanea el código que muestra con el botón de escanear de la pantalla Chats.",
+"Desvincular",
+"Reloj vinculado",
+"No se pudo conectar con el reloj. Mantenlo cerca del teléfono e inténtalo de nuevo.",
+"Vinculando tu reloj…",
+"El código del reloj está incompleto; inténtalo de nuevo"
 ]

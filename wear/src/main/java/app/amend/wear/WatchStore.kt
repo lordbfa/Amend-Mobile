@@ -7,12 +7,14 @@ import com.google.android.gms.wearable.CapabilityClient
 import com.google.android.gms.wearable.DataEvent
 import com.google.android.gms.wearable.DataEventBuffer
 import com.google.android.gms.wearable.DataMapItem
+import com.google.android.gms.wearable.MessageEvent
 import com.google.android.gms.wearable.Wearable
 import com.google.android.gms.wearable.WearableListenerService
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.tasks.await
 import org.json.JSONObject
 
@@ -44,7 +46,8 @@ data class WatchState(
 
 /** What the phone last told the watch, kept on the watch so the app and tile open instantly. */
 object WatchStore {
-    const val STATE_PATH = "/amend/state"
+    /** The phone writes this watch's sealed state at /amend/state/<watch node id>. */
+    const val STATE_PREFIX = "/amend/state/"
     private const val PREFS = "amend_watch"
 
     private val _state = MutableStateFlow<WatchState?>(null)
@@ -55,6 +58,18 @@ object WatchStore {
         val json = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).getString("json", null) ?: return null
         val at = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).getLong("at", 0)
         return runCatching { parse(json, at) }.getOrNull()?.also { _state.value = it }
+    }
+
+    fun clear(context: Context) {
+        context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit().clear().apply()
+        _state.value = null
+        runCatching { TileService.getUpdater(context).requestUpdate(ForestTileService::class.java) }
+    }
+
+    /** A sealed state from the phone; anything not sealed with this watch's key is ignored. */
+    fun receive(context: Context, path: String, box: String?, at: Long) {
+        if (box == null || WatchPairing.linked.value != true && !WatchPairing.load(context)) return
+        WatchPairing.open(context, path, box)?.let { save(context, it, at) }
     }
 
     fun save(context: Context, json: String, at: Long) {
@@ -82,11 +97,12 @@ object WatchStore {
 
     /** Read the latest state the phone published (used when the app opens). */
     suspend fun fetch(context: Context) {
-        val items = Wearable.getDataClient(context).getDataItems(Uri.parse("wear://*$STATE_PATH")).await()
+        val items = Wearable.getDataClient(context)
+            .getDataItems(Uri.parse("wear://*$STATE_PREFIX"), com.google.android.gms.wearable.DataClient.FILTER_PREFIX).await()
         try {
             items.forEach { item ->
                 val map = DataMapItem.fromDataItem(item).dataMap
-                map.getString("json")?.let { save(context, it, map.getLong("at")) }
+                receive(context, item.uri.path.orEmpty(), map.getString("box"), map.getLong("at"))
             }
         } finally {
             items.release()
@@ -122,16 +138,19 @@ object WatchStore {
     }
 }
 
-/** Talks to amend on the phone. */
+/** Talks to amend on the phone this watch is linked to. Every request is signed with the link key. */
 object PhoneLink {
     private const val PHONE_CAPABILITY = "amend_phone"
+    const val UNLINK_PATH = "/amend/unlink"
 
     private suspend fun send(context: Context, path: String, body: JSONObject): Boolean {
+        if (WatchPairing.linked.value != true) return false
+        val linked = WatchPairing.phoneNode(context)
         val nodes = runCatching {
             Wearable.getCapabilityClient(context).getCapability(PHONE_CAPABILITY, CapabilityClient.FILTER_REACHABLE).await().nodes
-        }.getOrDefault(emptySet())
+        }.getOrDefault(emptySet()).filter { linked == null || it.id == linked }
         if (nodes.isEmpty()) return false
-        val bytes = body.toString().toByteArray(Charsets.UTF_8)
+        val bytes = WatchPairing.signed(context, path, body)
         return nodes.map { n -> runCatching { Wearable.getMessageClient(context).sendMessage(n.id, path, bytes).await() }.isSuccess }.any { it }
     }
 
@@ -141,16 +160,37 @@ object PhoneLink {
     suspend fun markRead(context: Context, peer: String) = send(context, "/amend/read", JSONObject().put("peer", peer))
 
     suspend fun refresh(context: Context) = send(context, "/amend/refresh", JSONObject())
+
+    /** Unlink from the watch: tell the phone (if it's near), then forget the key here either way. */
+    suspend fun unlink(context: Context) {
+        runCatching { send(context, UNLINK_PATH, JSONObject()) }
+        WatchPairing.forget(context)
+    }
 }
 
 /** Receives updates from the phone, even when the watch app is closed (keeps the tile fresh). */
 class WatchDataService : WearableListenerService() {
     override fun onDataChanged(events: DataEventBuffer) {
         events.forEach { e ->
-            if (e.type == DataEvent.TYPE_CHANGED && e.dataItem.uri.path == WatchStore.STATE_PATH) {
+            val path = e.dataItem.uri.path.orEmpty()
+            if (e.type == DataEvent.TYPE_CHANGED && path.startsWith(WatchStore.STATE_PREFIX)) {
                 val map = DataMapItem.fromDataItem(e.dataItem).dataMap
-                map.getString("json")?.let { WatchStore.save(this, it, map.getLong("at")) }
+                WatchStore.receive(this, path, map.getString("box"), map.getLong("at"))
             }
+        }
+    }
+
+    override fun onMessageReceived(event: MessageEvent) {
+        val data = event.data ?: return
+        if (data.size > 4096) return
+        runBlocking {
+            when (event.path) {
+                WatchPairing.PAIRED_PATH -> WatchPairing.onPaired(this@WatchDataService, event.sourceNodeId, data)
+                WatchPairing.UNPAIRED_PATH -> WatchPairing.onUnpaired(this@WatchDataService, data)
+            }
+        }
+        if (event.path == WatchPairing.PAIRED_PATH && WatchPairing.linked.value == true) {
+            runBlocking { runCatching { PhoneLink.refresh(this@WatchDataService) } }
         }
     }
 }

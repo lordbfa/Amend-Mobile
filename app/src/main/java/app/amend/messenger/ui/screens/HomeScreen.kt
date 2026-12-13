@@ -345,6 +345,15 @@ fun HomeScreen(app: AmendApp, repo: AmendRepository, openChat: (String) -> Unit)
                 openChat(pub)
             },
             onClose = { showScanner = false },
+            onWatch = { code ->
+                showScanner = false
+                toast = "Linking your watch…"
+                scope.launch {
+                    val name = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) { app.amend.messenger.util.WearSync.link(context, code) }
+                    if (name != null) haptics.success() else haptics.reject()
+                    toast = if (name != null) tr("Watch linked") + " ✓ " + name else tr("Couldn't reach the watch. Keep it near your phone and try again.")
+                }
+            },
         )
     }
 

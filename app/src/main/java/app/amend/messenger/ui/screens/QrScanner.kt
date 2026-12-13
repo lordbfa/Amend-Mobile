@@ -135,7 +135,7 @@ const val LINK_PREFIX = "amend-link:"
  * once a valid npub is seen. [myKey] is used to say "that's you".
  */
 @Composable
-fun QrScannerScreen(myKey: String, onFound: (String) -> Unit, onClose: () -> Unit, linkMode: Boolean = false) {
+fun QrScannerScreen(myKey: String, onFound: (String) -> Unit, onClose: () -> Unit, linkMode: Boolean = false, onWatch: ((String) -> Unit)? = null) {
     val context = LocalContext.current
     val lifecycleOwner = LocalLifecycleOwner.current
     val haptics = rememberHaptics()
@@ -166,6 +166,14 @@ fun QrScannerScreen(myKey: String, onFound: (String) -> Unit, onClose: () -> Uni
             done = true
             haptics.success()
             onFound(payload)
+            return true
+        }
+        // the code shown by amend on a Wear OS watch
+        if (onWatch != null && text.trim().startsWith(app.amend.messenger.util.WatchLinks.QR_PREFIX)) {
+            if (app.amend.messenger.util.WatchLinks.parse(text.trim()) == null) { hint = "That watch code isn't complete — try again"; return false }
+            done = true
+            haptics.success()
+            onWatch(text.trim())
             return true
         }
         val key = Nip19.parsePublicKey(text)

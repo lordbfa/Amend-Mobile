@@ -397,6 +397,30 @@ private fun WatchTextCard() {
         else "Off: the watch shows that there is a message, never what it says.",
         on,
     ) { WearSync.setShowText(context, it) }
+    LinkedWatches()
+}
+
+/** Watches linked by scanning their code, each one can be unlinked here. */
+@Composable
+private fun LinkedWatches() {
+    val context = LocalContext.current
+    val version by app.amend.messenger.util.WatchLinks.version.collectAsState()
+    val links = remember(version) { app.amend.messenger.util.WatchLinks.all(context) }
+    Column(Modifier.fillMaxWidth().padding(horizontal = 4.dp, vertical = 6.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+        Text("Linked watches", style = MaterialTheme.typography.titleSmall)
+        if (links.isEmpty()) {
+            Text(
+                "No watch linked. Open amend on your Wear OS watch, then scan the code it shows with the scan button on the Chats screen.",
+                style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        }
+        links.forEach { w ->
+            Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
+                Text("⌚ " + w.name, style = MaterialTheme.typography.bodyMedium, modifier = Modifier.weight(1f))
+                TextButton(onClick = { app.amend.messenger.util.WearSync.unlink(context, w.node) }) { Text("Unlink") }
+            }
+        }
+    }
 }
 
 /** Burner identity: a fresh, unlinked key that can delete itself after a while. */
