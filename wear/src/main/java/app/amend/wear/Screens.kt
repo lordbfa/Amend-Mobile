@@ -18,6 +18,10 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -50,8 +54,10 @@ internal fun HomeScreen(
     onSteps: () -> Unit,
     onChats: () -> Unit,
     onOpenChat: (String) -> Unit,
+    onUnlink: () -> Unit = {},
 ) {
     val list = rememberScalingLazyListState()
+    var askUnlink by remember { mutableStateOf(false) }
     Scaffold(
         timeText = { TimeText() },
         positionIndicator = { PositionIndicator(list) },
@@ -61,7 +67,16 @@ internal fun HomeScreen(
             item { Brand() }
             if (state == null) {
                 item { GrowingTree(0.05f, Modifier.fillMaxWidth().height(70.dp)) }
-                item { Hint("Open amend on your phone to connect this watch.") }
+                item { Hint("Linked. Waiting for your phone — keep amend on it and the watch close by.") }
+                item {
+                    Chip(
+                        onClick = { if (askUnlink) onUnlink() else askUnlink = true },
+                        label = { Text(if (askUnlink) "Tap again to unlink" else "Unlink this watch") },
+                        icon = { Emoji("🔗") },
+                        colors = ChipDefaults.secondaryChipColors(backgroundColor = Amend.Surface),
+                        modifier = Modifier.fillMaxWidth().padding(top = 8.dp),
+                    )
+                }
                 return@ScalingLazyColumn
             }
             item { NextTreeCard(state, onForest) }
@@ -81,6 +96,15 @@ internal fun HomeScreen(
             if (state.chats.isNotEmpty()) {
                 item { ListHeader { Text("Recent", color = Amend.Muted) } }
                 items(state.chats.take(3), key = { it.peer }) { c -> ChatChip(c) { onOpenChat(c.peer) } }
+            }
+            item {
+                Chip(
+                    onClick = { if (askUnlink) onUnlink() else askUnlink = true },
+                    label = { Text(if (askUnlink) "Tap again to unlink" else "Unlink this watch") },
+                    icon = { Emoji("🔗") },
+                    colors = ChipDefaults.secondaryChipColors(backgroundColor = Amend.Surface),
+                    modifier = Modifier.fillMaxWidth().padding(top = 8.dp),
+                )
             }
         }
     }

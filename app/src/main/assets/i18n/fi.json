@@ -932,5 +932,12 @@
 "Nimi tälle ystävälle, jonka vain sinä näet. Se pysyy tässä puhelimessa eikä sitä lähetetä kenellekään.",
 "Poista lempinimi",
 "Puheluhistoria",
-"Ei vielä puheluita. Puhelut tämän ystävän kanssa näkyvät tässä."
+"Ei vielä puheluita. Puhelut tämän ystävän kanssa näkyvät tässä.",
+"Yhdistetyt kellot",
+"Kelloa ei ole yhdistetty. Avaa amend Wear OS -kellossasi ja skannaa sen näyttämä koodi Keskustelut-näkymän skannauspainikkeella.",
+"Poista yhteys",
+"Kello yhdistetty",
+"Kelloon ei saatu yhteyttä. Pidä se puhelimen lähellä ja yritä uudelleen.",
+"Yhdistetään kelloa…",
+"Kellon koodi on vajaa – yritä uudelleen"
 ]

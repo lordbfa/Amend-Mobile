@@ -15,13 +15,14 @@ import kotlinx.coroutines.launch
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        WatchStore.load(this)
+        // what an older, unlinked version cached is dropped; a linked watch opens with its last state
+        if (WatchPairing.load(this)) WatchStore.load(this) else WatchStore.clear(this)
         setContent { AmendWatch() }
     }
 
     override fun onResume() {
         super.onResume()
-        lifecycleScope.launch {
+        if (WatchPairing.load(this)) lifecycleScope.launch {
             runCatching { WatchStore.fetch(this@MainActivity) }
             runCatching { PhoneLink.refresh(this@MainActivity) }
         }
@@ -32,7 +33,14 @@ class MainActivity : ComponentActivity() {
 internal fun AmendWatch() {
     val nav = rememberSwipeDismissableNavController()
     val state by WatchStore.state.collectAsState()
+    val linked by WatchPairing.linked.collectAsState()
+    val context = androidx.compose.ui.platform.LocalContext.current
+    val scope = androidx.compose.runtime.rememberCoroutineScope()
     AmendWatchTheme {
+        if (linked == false) {
+            PairScreen()
+            return@AmendWatchTheme
+        }
         SwipeDismissableNavHost(navController = nav, startDestination = "home") {
             composable("home") {
                 HomeScreen(
@@ -41,6 +49,7 @@ internal fun AmendWatch() {
                     onSteps = { nav.navigate("steps") },
                     onChats = { nav.navigate("chats") },
                     onOpenChat = { nav.navigate("chat/$it") },
+                    onUnlink = { scope.launch { PhoneLink.unlink(context) } },
                 )
             }
             composable("forest") { ForestScreen(state) }

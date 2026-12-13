@@ -80,6 +80,7 @@ import androidx.compose.material3.SwipeToDismissBox
 import androidx.compose.material3.SwipeToDismissBoxValue
 import app.amend.messenger.ui.Text
 import app.amend.messenger.ui.tr
+import app.amend.messenger.util.WearSync
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.rememberSwipeToDismissBoxState
 import androidx.compose.runtime.Composable
@@ -345,6 +346,15 @@ fun HomeScreen(app: AmendApp, repo: AmendRepository, openChat: (String) -> Unit)
                 openChat(pub)
             },
             onClose = { showScanner = false },
+            onWatch = { code ->
+                showScanner = false
+                toast = "Linking your watch…"
+                scope.launch {
+                    val name = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) { WearSync.link(context, code) }
+                    if (name != null) haptics.success() else haptics.reject()
+                    toast = if (name != null) tr("Watch linked") + " ✓ " + name else tr("Couldn't reach the watch. Keep it near your phone and try again.")
+                }
+            },
         )
     }
 

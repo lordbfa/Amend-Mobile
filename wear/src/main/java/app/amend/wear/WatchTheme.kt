@@ -7,7 +7,8 @@ import androidx.wear.compose.material.MaterialTheme
 
 /** amend's own forest look (the phone app's default "Forest" theme), made for a watch. */
 internal object Amend {
-    val Bg = Color(0xFF06140E)
+    // Wear OS quality guidelines: every screen sits on pure black (saves power on OLED watches)
+    val Bg = Color.Black
     val Surface = Color(0xFF0D2219)
     val SurfaceHigh = Color(0xFF143326)
     val Green = Color(0xFF2BB673)

@@ -932,5 +932,12 @@
 "Um nome que só você vê para esta pessoa. Fica neste telemóvel e não é enviado a ninguém.",
 "Remover alcunha",
 "Histórico de chamadas",
-"Ainda não há chamadas. As chamadas com esta pessoa aparecem aqui."
+"Ainda não há chamadas. As chamadas com esta pessoa aparecem aqui.",
+"Relógios vinculados",
+"Nenhum relógio vinculado. Abra o amend no seu relógio Wear OS e leia o código exibido com o botão de leitura da tela Conversas.",
+"Desvincular",
+"Relógio vinculado",
+"Não foi possível alcançar o relógio. Mantenha-o perto do celular e tente de novo.",
+"Vinculando seu relógio…",
+"O código do relógio está incompleto — tente de novo"
 ]

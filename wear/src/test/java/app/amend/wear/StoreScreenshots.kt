@@ -49,4 +49,8 @@ class StoreScreenshots {
     @Test fun chats() = shot("4_chats") { ChatListScreen(sample) {} }
 
     @Test fun thread() = shot("5_thread") { ThreadScreen(sample, "a") }
+
+    @Test fun link() = shot("0_link") {
+        PairScreen(WatchPairing.qrBitmap("amend-watch:1:4f2a9c1e:Q2xhdWRlLWRvZXMtbm90LWtlZXAta2V5cy1oZXJlLW9r", 480))
+    }
 }
