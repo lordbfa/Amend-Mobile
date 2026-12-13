@@ -33,3 +33,10 @@
 -dontwarn org.signal.libsignal.**
 # our stores, called by libsignal's native code through its store interfaces
 -keep class app.amend.messenger.core.ratchet.** { *; }
+
+# AGP 9 runs R8 in "strict full mode": a -keep rule no longer keeps a class's no-arg constructor
+# by itself. Room (inside WorkManager) creates its generated database with reflection, so without
+# this amend 4.14.0 closed on start: NoSuchMethodException WorkDatabase_Impl.<init>.
+-keep class * extends androidx.room.RoomDatabase { <init>(); }
+-keep class * implements androidx.startup.Initializer { <init>(); }
+-keep class * extends androidx.work.ListenableWorker { <init>(android.content.Context, androidx.work.WorkerParameters); }
