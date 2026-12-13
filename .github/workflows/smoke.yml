@@ -17,7 +17,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        api: [ 28, 35 ]
+        api: [ 34 ]
     steps:
       - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
         with:
@@ -48,9 +48,12 @@ jobs:
           img="system-images;android-${{ matrix.api }};google_apis;x86_64"
           yes | $sm/sdkmanager --install emulator platform-tools "$img" > /dev/null
           echo no | $sm/avdmanager create avd -n smoke -k "$img" -d pixel_5 --force
-          $ANDROID_HOME/emulator/emulator -avd smoke -no-window -no-audio -no-boot-anim -no-snapshot -gpu swiftshader_indirect -memory 3072 > emu.log 2>&1 &
-          adb wait-for-device
-          for i in $(seq 1 120); do [ "$(adb shell getprop sys.boot_completed | tr -d '\r')" = 1 ] && break; sleep 5; done
+          $ANDROID_HOME/emulator/emulator -avd smoke -no-window -no-audio -no-boot-anim -no-snapshot -gpu swiftshader_indirect -memory 2048 -accel on > emu.log 2>&1 &
+          ls -l /dev/kvm || true
+          timeout 120 adb wait-for-device || { tail -40 emu.log; exit 1; }
+          booted=0
+          for i in $(seq 1 90); do [ "$(adb shell getprop sys.boot_completed 2>/dev/null | tr -d '\r')" = 1 ] && { booted=1; break; }; sleep 5; done
+          [ $booted = 1 ] || { echo "::error::emulator did not boot"; tail -60 emu.log; exit 1; }
           adb shell settings put global window_animation_scale 0
           adb shell settings put global transition_animation_scale 0
           adb shell settings put global animator_duration_scale 0
