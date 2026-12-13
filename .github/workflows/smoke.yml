@@ -47,7 +47,10 @@ jobs:
           echo "$ANDROID_HOME/platform-tools" >> $GITHUB_PATH
           img="system-images;android-${{ matrix.api }};google_apis;x86_64"
           yes | $sm/sdkmanager --install emulator platform-tools "$img" > /dev/null
-          echo no | $sm/avdmanager create avd -n smoke -k "$img" -d pixel_5 --force
+          export ANDROID_AVD_HOME=$HOME/.android/avd && mkdir -p $ANDROID_AVD_HOME
+          echo "ANDROID_AVD_HOME=$ANDROID_AVD_HOME" >> $GITHUB_ENV
+          echo no | $sm/avdmanager create avd -n smoke -k "$img" -d pixel_5 --force -p $ANDROID_AVD_HOME/smoke.avd
+          ls $ANDROID_AVD_HOME
           $ANDROID_HOME/emulator/emulator -avd smoke -no-window -no-audio -no-boot-anim -no-snapshot -gpu swiftshader_indirect -memory 2048 -accel on > emu.log 2>&1 &
           ls -l /dev/kvm || true
           timeout 120 adb wait-for-device || { tail -40 emu.log; exit 1; }
