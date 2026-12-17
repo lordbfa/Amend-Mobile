@@ -939,5 +939,11 @@
 "Saat bağlandı",
 "Saate ulaşılamadı. Telefonunuzun yakınında tutup tekrar deneyin.",
 "Saatiniz bağlanıyor…",
-"Saat kodu eksik — tekrar deneyin"
+"Saat kodu eksik — tekrar deneyin",
+"Yakındaki amend telefonları aranıyor (internet gerekmez)…",
+"Bluetooth veya Wi-Fi'da sorun oluştu — yeniden deneniyor…",
+"Yakındaki telefonların sizi bulabilmesi için Bluetooth'u açın",
+"Konumu açın: Android yakındaki telefonları bulmak için buna ihtiyaç duyar (hiçbir şey paylaşılmaz)",
+"Daha hızlı bağlantı için Wi-Fi'ı açın (bir ağa bağlı olması gerekmez)",
+"İki telefonda da amend açık ve mesh etkin olmalı. Bluetooth, Wi-Fi ve Konum açık, hotspot kapalı kalsın: telefonlar internet veya hotspot olmadan kendi bağlantılarını kurar."
 ]

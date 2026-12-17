@@ -21,6 +21,12 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Switch
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import kotlinx.coroutines.delay
 import app.amend.messenger.ui.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -41,6 +47,11 @@ fun MeshCard() {
     val context = LocalContext.current
     val ui by Mesh.ui.collectAsStateWithLifecycle()
     val haptics = rememberHaptics()
+    // Bluetooth / Location / Wi-Fi can be switched off at any time: look again every few seconds
+    var blocker by remember { mutableStateOf(Mesh.blocker(context)) }
+    LaunchedEffect(ui.enabled) {
+        while (ui.enabled) { blocker = Mesh.blocker(context); delay(2_000) }
+    }
     val launcher = rememberLauncherForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) { result ->
         if (result.values.all { it }) Mesh.setEnabled(context, true)
     }
@@ -55,7 +66,8 @@ fun MeshCard() {
                         when {
                             !ui.enabled -> "Off"
                             !ui.running -> ui.error ?: "Starting…"
-                            ui.peers == 0 -> "Looking for amend phones nearby…"
+                            ui.peers == 0 && ui.error != null -> ui.error!!
+                            ui.peers == 0 -> "Looking for amend phones nearby (no internet needed)…"
                             else -> "Connected to ${ui.peers} phone" + if (ui.peers == 1) "" else "s"
                         },
                         style = MaterialTheme.typography.bodySmall,
@@ -76,6 +88,23 @@ fun MeshCard() {
                 style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
             if (ui.enabled) {
+                blocker?.let { b ->
+                    val (msg, action) = when (b) {
+                        Mesh.Blocker.BLUETOOTH -> "Turn on Bluetooth so nearby phones can find you" to android.provider.Settings.ACTION_BLUETOOTH_SETTINGS
+                        Mesh.Blocker.LOCATION -> "Turn on Location: Android needs it to find nearby phones (nothing is shared)" to android.provider.Settings.ACTION_LOCATION_SOURCE_SETTINGS
+                        Mesh.Blocker.WIFI -> "Turn on Wi-Fi for a faster link (it doesn't need to be connected anywhere)" to android.provider.Settings.ACTION_WIFI_SETTINGS
+                    }
+                    Text("⚠️ " + app.amend.messenger.ui.tr(msg), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.error)
+                    TextButton(onClick = {
+                        runCatching { context.startActivity(android.content.Intent(action).addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK)) }
+                    }) { Text("Open settings") }
+                }
+                if (ui.peers == 0) {
+                    Text(
+                        "Both phones need amend open with the mesh on. Keep Bluetooth, Wi-Fi and Location on and your hotspot off: the phones make their own link, no internet or hotspot needed.",
+                        style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
                 Row(horizontalArrangement = Arrangement.spacedBy(16.dp)) {
                     Stat("📦", "${ui.holding}", "carrying")
                     Stat("📥", "${ui.delivered}", "arrived via mesh")

@@ -939,5 +939,11 @@
 "Kello yhdistetty",
 "Kelloon ei saatu yhteyttä. Pidä se puhelimen lähellä ja yritä uudelleen.",
 "Yhdistetään kelloa…",
-"Kellon koodi on vajaa – yritä uudelleen"
+"Kellon koodi on vajaa – yritä uudelleen",
+"Etsitään lähellä olevia amend-puhelimia (internetiä ei tarvita)…",
+"Bluetoothissa tai Wi-Fissä oli ongelma – yritetään uudelleen…",
+"Laita Bluetooth päälle, jotta lähellä olevat puhelimet löytävät sinut",
+"Laita sijainti päälle: Android tarvitsee sitä lähellä olevien puhelimien löytämiseen (mitään ei jaeta)",
+"Laita Wi-Fi päälle nopeampaa yhteyttä varten (sen ei tarvitse olla yhdistettynä mihinkään)",
+"Molemmissa puhelimissa amendin pitää olla auki ja meshin päällä. Pidä Bluetooth, Wi-Fi ja sijainti päällä ja hotspot pois: puhelimet luovat oman yhteytensä ilman internetiä tai hotspotia."
 ]

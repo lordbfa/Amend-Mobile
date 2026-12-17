@@ -939,5 +939,11 @@
 "Uhr verbunden",
 "Uhr nicht erreichbar. Halte sie in die Nähe deines Telefons und versuche es erneut.",
 "Uhr wird verbunden…",
-"Der Uhr-Code ist unvollständig – versuche es erneut"
+"Der Uhr-Code ist unvollständig – versuche es erneut",
+"Suche nach amend-Handys in der Nähe (kein Internet nötig)…",
+"Problem mit Bluetooth oder WLAN – neuer Versuch…",
+"Schalte Bluetooth ein, damit Handys in der Nähe dich finden",
+"Schalte den Standort ein: Android braucht ihn, um Handys in der Nähe zu finden (es wird nichts geteilt)",
+"Schalte WLAN für eine schnellere Verbindung ein (es muss mit nichts verbunden sein)",
+"Auf beiden Handys muss amend geöffnet und das Mesh an sein. Lass Bluetooth, WLAN und Standort an und den Hotspot aus: Die Handys verbinden sich selbst, ohne Internet oder Hotspot."
 ]

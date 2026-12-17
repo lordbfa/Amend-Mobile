@@ -939,5 +939,11 @@
 "Montre associée",
 "Impossible de joindre la montre. Gardez-la près de votre téléphone et réessayez.",
 "Association de la montre…",
-"Le code de la montre est incomplet, réessayez"
+"Le code de la montre est incomplet, réessayez",
+"Recherche de téléphones amend à proximité (sans internet)…",
+"Problème Bluetooth ou Wi-Fi — nouvelle tentative…",
+"Activez le Bluetooth pour que les téléphones proches vous trouvent",
+"Activez la localisation : Android en a besoin pour trouver les téléphones proches (rien n'est partagé)",
+"Activez le Wi-Fi pour une liaison plus rapide (pas besoin d'être connecté à un réseau)",
+"Les deux téléphones doivent avoir amend ouvert avec le maillage activé. Gardez Bluetooth, Wi-Fi et localisation activés et le partage de connexion désactivé : les téléphones créent leur propre liaison, sans internet ni point d'accès."
 ]
