@@ -144,14 +144,23 @@ object PhoneLink {
     const val UNLINK_PATH = "/amend/unlink"
 
     private suspend fun send(context: Context, path: String, body: JSONObject): Boolean {
-        if (WatchPairing.linked.value != true) return false
-        val linked = WatchPairing.phoneNode(context)
-        val nodes = runCatching {
-            Wearable.getCapabilityClient(context).getCapability(PHONE_CAPABILITY, CapabilityClient.FILTER_REACHABLE).await().nodes
-        }.getOrDefault(emptySet()).filter { linked == null || it.id == linked }
-        if (nodes.isEmpty()) return false
+        if (WatchPairing.linked.value != true && !WatchPairing.load(context)) return false
         val bytes = WatchPairing.signed(context, path, body)
-        return nodes.map { n -> runCatching { Wearable.getMessageClient(context).sendMessage(n.id, path, bytes).await() }.isSuccess }.any { it }
+        // The phone that linked this watch is known by its node id: send straight to it.
+        // (Looking it up by capability can come back empty even when the phone is right there.)
+        val linked = WatchPairing.phoneNode(context)
+        if (linked != null) {
+            val direct = runCatching { Wearable.getMessageClient(context).sendMessage(linked, path, bytes).await() }.isSuccess
+            if (direct) return true
+        }
+        val nodes = buildSet {
+            runCatching {
+                Wearable.getCapabilityClient(context).getCapability(PHONE_CAPABILITY, CapabilityClient.FILTER_REACHABLE).await().nodes
+            }.getOrNull()?.forEach { add(it.id) }
+            runCatching { Wearable.getNodeClient(context).connectedNodes.await() }.getOrNull()?.forEach { add(it.id) }
+        }.filter { linked == null || it == linked }
+        if (nodes.isEmpty()) return false
+        return nodes.map { n -> runCatching { Wearable.getMessageClient(context).sendMessage(n, path, bytes).await() }.isSuccess }.any { it }
     }
 
     suspend fun reply(context: Context, peer: String, text: String): Boolean =
