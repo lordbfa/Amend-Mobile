@@ -34,6 +34,7 @@ class StoreScreenshots {
             WatchChat("d", "Eco club", 0, "Beach clean-up on Sunday", false, now - 7200, null),
         ),
         trees = 9, points = 968, growing = 68, perTree = 100, streak = 6,
+        seeds = listOf("00a73e", "08a73e", "09a73e", "02a73e", "0aa73e", "05a73e", "0ca73e", "06a73e"), growSeed = "11a73e",
         stepsToday = 6_240, stepsGoal = 8_000, km = 4.6, stepsEnabled = true,
     )
 

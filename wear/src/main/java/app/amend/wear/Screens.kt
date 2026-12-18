@@ -66,7 +66,7 @@ internal fun HomeScreen(
         ScalingLazyColumn(state = list, modifier = Modifier.fillMaxSize().background(Amend.Bg)) {
             item { Brand() }
             if (state == null) {
-                item { GrowingTree(0.05f, Modifier.fillMaxWidth().height(70.dp)) }
+                item { GrowingTree(0.05f, null, 0, Modifier.fillMaxWidth().height(70.dp)) }
                 item { Hint("Linked. Waiting for your phone — keep amend on it and the watch close by.") }
                 item {
                     Chip(
@@ -130,7 +130,7 @@ private fun NextTreeCard(s: WatchState, onClick: () -> Unit) {
             .clickable(onClick = onClick)
             .padding(top = 6.dp, bottom = 10.dp),
     ) {
-        GrowingTree(s.growing.toFloat() / s.perTree, Modifier.fillMaxWidth().height(78.dp))
+        GrowingTree(s.growing.toFloat() / s.perTree, s.growSeed, s.trees, Modifier.fillMaxWidth().height(78.dp))
         Text("${s.growing} / ${s.perTree}", fontWeight = FontWeight.Bold, fontSize = 16.sp, color = Amend.Text)
         Text("$left points to your next tree", fontSize = 11.sp, color = Amend.Muted, textAlign = TextAlign.Center)
     }
@@ -204,7 +204,7 @@ internal fun ForestScreen(state: WatchState?) {
             }
             item {
                 ForestScene(
-                    s.trees, s.growing.toFloat() / s.perTree,
+                    s.trees, s.seeds, s.growSeed, s.growing.toFloat() / s.perTree,
                     Modifier.fillMaxWidth().height(110.dp).clip(RoundedCornerShape(22.dp)).background(Amend.Surface),
                 )
             }

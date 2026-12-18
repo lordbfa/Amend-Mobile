@@ -51,6 +51,7 @@ object WearSync {
     private const val TAG = "WearSync"
 
     private const val MAX_CHATS = 15
+    private const val MAX_TREES = 8
     private const val THREADS = 8
     private const val MESSAGES_PER_THREAD = 25
 
@@ -196,7 +197,10 @@ object WearSync {
         val root = JSONObject()
             .put("v", 1)
             .put("forest", JSONObject().put("trees", trees).put("points", eco.totalPoints)
-                .put("growing", inCurrent).put("perTree", EcoPoints.PER_TREE).put("streak", eco.streak))
+                .put("growing", inCurrent).put("perTree", EcoPoints.PER_TREE).put("streak", eco.streak)
+                // only the first 3 bytes of each seed: enough to draw the same species and shape
+                .put("seeds", JSONArray(eco.trees.takeLast(MAX_TREES).map { it.seedHex.take(6) }))
+                .put("growSeed", repo.growingSeedHex().take(6)))
             .put("steps", JSONObject().put("today", steps.today).put("goal", steps.goal)
                 .put("km", steps.todayKm).put("enabled", steps.enabled && steps.hasSensor))
         val arr = JSONArray()
