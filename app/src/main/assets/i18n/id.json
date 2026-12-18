@@ -939,5 +939,11 @@
 "Jam tangan tertaut",
 "Tidak dapat menjangkau jam tangan. Dekatkan ke ponsel dan coba lagi.",
 "Menautkan jam tangan…",
-"Kode jam tangan tidak lengkap — coba lagi"
+"Kode jam tangan tidak lengkap — coba lagi",
+"Mencari ponsel amend di dekat Anda (tanpa internet)…",
+"Ada masalah Bluetooth atau Wi-Fi — mencoba lagi…",
+"Nyalakan Bluetooth agar ponsel di dekat Anda bisa menemukan Anda",
+"Nyalakan Lokasi: Android memerlukannya untuk menemukan ponsel di dekat Anda (tidak ada yang dibagikan)",
+"Nyalakan Wi-Fi untuk koneksi lebih cepat (tidak perlu tersambung ke jaringan mana pun)",
+"Kedua ponsel perlu membuka amend dengan mesh aktif. Biarkan Bluetooth, Wi-Fi, dan Lokasi menyala serta hotspot mati: ponsel membuat sambungannya sendiri, tanpa internet atau hotspot."
 ]

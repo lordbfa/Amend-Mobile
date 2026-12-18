@@ -939,5 +939,11 @@
 "Relógio vinculado",
 "Não foi possível alcançar o relógio. Mantenha-o perto do celular e tente de novo.",
 "Vinculando seu relógio…",
-"O código do relógio está incompleto — tente de novo"
+"O código do relógio está incompleto — tente de novo",
+"Procurando celulares com amend por perto (sem internet)…",
+"Houve um problema com Bluetooth ou Wi-Fi — tentando de novo…",
+"Ative o Bluetooth para que celulares próximos encontrem você",
+"Ative a localização: o Android precisa dela para encontrar celulares próximos (nada é compartilhado)",
+"Ative o Wi-Fi para uma conexão mais rápida (não precisa estar conectado a nenhuma rede)",
+"Os dois celulares precisam do amend aberto com a malha ativada. Mantenha Bluetooth, Wi-Fi e localização ativados e o hotspot desligado: os celulares criam a própria conexão, sem internet nem hotspot."
 ]

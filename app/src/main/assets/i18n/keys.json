@@ -939,5 +939,11 @@
 "Watch linked",
 "Couldn't reach the watch. Keep it near your phone and try again.",
 "Linking your watch…",
-"That watch code isn't complete — try again"
+"That watch code isn't complete — try again",
+"Looking for amend phones nearby (no internet needed)…",
+"Bluetooth or Wi-Fi had a problem — trying again…",
+"Turn on Bluetooth so nearby phones can find you",
+"Turn on Location: Android needs it to find nearby phones (nothing is shared)",
+"Turn on Wi-Fi for a faster link (it doesn't need to be connected anywhere)",
+"Both phones need amend open with the mesh on. Keep Bluetooth, Wi-Fi and Location on and your hotspot off: the phones make their own link, no internet or hotspot needed."
 ]

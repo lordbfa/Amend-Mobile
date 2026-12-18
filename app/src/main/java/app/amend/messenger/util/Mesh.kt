@@ -167,13 +167,32 @@ object Mesh {
     fun permissions(): Array<String> = when {
         Build.VERSION.SDK_INT >= 33 -> arrayOf(
             Manifest.permission.BLUETOOTH_SCAN, Manifest.permission.BLUETOOTH_ADVERTISE, Manifest.permission.BLUETOOTH_CONNECT,
-            Manifest.permission.NEARBY_WIFI_DEVICES, Manifest.permission.ACCESS_FINE_LOCATION,
+            Manifest.permission.NEARBY_WIFI_DEVICES, Manifest.permission.ACCESS_FINE_LOCATION, Manifest.permission.ACCESS_COARSE_LOCATION,
         )
         Build.VERSION.SDK_INT >= 31 -> arrayOf(
             Manifest.permission.BLUETOOTH_SCAN, Manifest.permission.BLUETOOTH_ADVERTISE, Manifest.permission.BLUETOOTH_CONNECT,
-            Manifest.permission.ACCESS_FINE_LOCATION,
+            Manifest.permission.ACCESS_FINE_LOCATION, Manifest.permission.ACCESS_COARSE_LOCATION,
         )
-        else -> arrayOf(Manifest.permission.ACCESS_FINE_LOCATION)
+        else -> arrayOf(Manifest.permission.ACCESS_FINE_LOCATION, Manifest.permission.ACCESS_COARSE_LOCATION)
+    }
+
+    /**
+     * What stops two phones from finding each other, if anything. Nearby needs Bluetooth on, and
+     * on most phones Location on as well; Wi-Fi on (it doesn't need to be connected anywhere)
+     * lets it move to a faster link once the phones have met.
+     */
+    enum class Blocker { BLUETOOTH, LOCATION, WIFI }
+
+    fun blocker(c: Context): Blocker? {
+        val bt = runCatching {
+            (c.getSystemService(Context.BLUETOOTH_SERVICE) as? android.bluetooth.BluetoothManager)?.adapter?.isEnabled
+        }.getOrNull()
+        if (bt == false) return Blocker.BLUETOOTH
+        val lm = c.getSystemService(Context.LOCATION_SERVICE) as? android.location.LocationManager
+        if (lm != null && !androidx.core.location.LocationManagerCompat.isLocationEnabled(lm)) return Blocker.LOCATION
+        val wifi = runCatching { (c.applicationContext.getSystemService(Context.WIFI_SERVICE) as? android.net.wifi.WifiManager)?.isWifiEnabled }.getOrNull()
+        if (wifi == false) return Blocker.WIFI
+        return null
     }
 
     fun hasPermissions(c: Context) = permissions().all { ContextCompat.checkSelfPermission(c, it) == PackageManager.PERMISSION_GRANTED }
@@ -220,23 +239,50 @@ object Mesh {
             _ui.update { it.copy(error = "Allow “Nearby devices” for amend") }
             return
         }
-        val c = Nearby.getConnectionsClient(context)
-        client = c
-        val strategy = Strategy.P2P_CLUSTER
-        c.startAdvertising(localName, SERVICE_ID, lifecycle, AdvertisingOptions.Builder().setStrategy(strategy).build())
-            .addOnFailureListener { e -> _ui.update { it.copy(error = "Advertising: ${e.message}") } }
-        c.startDiscovery(SERVICE_ID, discovery, DiscoveryOptions.Builder().setStrategy(strategy).build())
-            .addOnFailureListener { e -> _ui.update { it.copy(error = "Discovery: ${e.message}") } }
+        client = Nearby.getConnectionsClient(context)
         _ui.update { it.copy(running = true, error = null) }
+        startSearching()
         bridgeJob?.cancel()
         bridgeJob = scope.launch {
-            // every 30 s: hand what we carry to the internet (if we have it) and re-offer to neighbours
+            var lonely = 0
+            // every 15 s: hand what we carry to the internet (if we have it) and re-offer to neighbours.
+            // With nobody linked for a while, searching starts over: Bluetooth scans go stale on some phones.
             while (isActive) {
+                delay(15_000)
                 bridge()
                 connected.forEach { sendHave(it) }
-                delay(30_000)
+                if (connected.isEmpty()) {
+                    lonely++
+                    if (lonely % 4 == 0) restartSearching()
+                } else lonely = 0
             }
         }
+    }
+
+    private val strategy = Strategy.P2P_CLUSTER
+
+    /** Nearby's "already doing that" answers aren't problems. */
+    private fun harmless(e: Exception): Boolean {
+        val code = (e as? com.google.android.gms.common.api.ApiException)?.statusCode ?: return false
+        return code == com.google.android.gms.nearby.connection.ConnectionsStatusCodes.STATUS_ALREADY_ADVERTISING ||
+            code == com.google.android.gms.nearby.connection.ConnectionsStatusCodes.STATUS_ALREADY_DISCOVERING ||
+            code == com.google.android.gms.nearby.connection.ConnectionsStatusCodes.STATUS_ALREADY_CONNECTED_TO_ENDPOINT
+    }
+
+    private fun startSearching() {
+        val c = client ?: return
+        c.startAdvertising(localName, SERVICE_ID, lifecycle, AdvertisingOptions.Builder().setStrategy(strategy).build())
+            .addOnSuccessListener { _ui.update { it.copy(error = null) } }
+            .addOnFailureListener { e -> if (!harmless(e)) _ui.update { it.copy(error = "Bluetooth or Wi-Fi had a problem — trying again…") } }
+        c.startDiscovery(SERVICE_ID, discovery, DiscoveryOptions.Builder().setStrategy(strategy).build())
+            .addOnFailureListener { e -> if (!harmless(e)) _ui.update { it.copy(error = "Bluetooth or Wi-Fi had a problem — trying again…") } }
+    }
+
+    private fun restartSearching() {
+        val c = client ?: return
+        runCatching { c.stopDiscovery(); c.stopAdvertising() }
+        pending.clear()
+        scope.launch { delay(1_000); startSearching() }
     }
 
     internal fun stopRadio() {
@@ -253,16 +299,31 @@ object Mesh {
     private val discovery = object : EndpointDiscoveryCallback() {
         override fun onEndpointFound(endpointId: String, info: DiscoveredEndpointInfo) {
             if (info.serviceId != SERVICE_ID || endpointId in connected || !pending.add(endpointId)) return
-            // both phones see each other: only the one with the "smaller" name dials, to avoid two links
-            if (localName > info.endpointName) { pending.remove(endpointId); return }
-            client?.requestConnection(localName, endpointId, lifecycle)?.addOnFailureListener { pending.remove(endpointId) }
+            // Both phones see each other: the one with the "smaller" name dials first. The other waits a
+            // little and dials too if no link came, because the other phone may not have seen it yet.
+            val first = localName < info.endpointName
+            scope.launch {
+                if (!first) delay(7_000)
+                dial(endpointId, attempt = 1)
+            }
         }
 
         override fun onEndpointLost(endpointId: String) { pending.remove(endpointId) }
     }
 
+    private fun dial(endpointId: String, attempt: Int) {
+        if (endpointId in connected || endpointId !in pending || client == null) return
+        client?.requestConnection(localName, endpointId, lifecycle)?.addOnFailureListener { e ->
+            if (harmless(e) || endpointId in connected) return@addOnFailureListener
+            // a busy radio often says no the first time: try again a few times
+            if (attempt < 4) scope.launch { delay(2_000L * attempt); dial(endpointId, attempt + 1) }
+            else pending.remove(endpointId)
+        }
+    }
+
     private val lifecycle = object : ConnectionLifecycleCallback() {
         override fun onConnectionInitiated(endpointId: String, info: ConnectionInfo) {
+            if (endpointId in connected) return
             if (connected.size >= MAX_PEERS) {
                 client?.rejectConnection(endpointId)
                 return
@@ -272,11 +333,14 @@ object Mesh {
         }
 
         override fun onConnectionResult(endpointId: String, result: ConnectionResolution) {
-            pending.remove(endpointId)
             if (result.status.isSuccess) {
-                connected.add(endpointId)
-                _ui.update { it.copy(peers = connected.size) }
+                pending.remove(endpointId)
+                if (!connected.add(endpointId)) return
+                _ui.update { it.copy(peers = connected.size, error = null) }
                 sendHave(endpointId)
+            } else {
+                // the link didn't take: searching starts over soon and finds the phone again
+                pending.remove(endpointId)
             }
         }
 
