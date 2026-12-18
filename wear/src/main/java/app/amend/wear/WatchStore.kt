@@ -36,6 +36,10 @@ data class WatchState(
     val points: Int = 0,
     val growing: Int = 0,
     val perTree: Int = 100,
+    /** The planted trees' seeds (newest last), so they're drawn as on the phone. */
+    val seeds: List<String> = emptyList(),
+    /** The seed of the tree growing now. */
+    val growSeed: String? = null,
     val streak: Int = 0,
     val stepsToday: Int = 0,
     val stepsGoal: Int = 8_000,
@@ -131,6 +135,8 @@ object WatchStore {
             chats = chats,
             trees = forest.optInt("trees"), points = forest.optInt("points"), growing = forest.optInt("growing"),
             perTree = forest.optInt("perTree", 100).coerceAtLeast(1), streak = forest.optInt("streak"),
+            seeds = forest.optJSONArray("seeds")?.let { a -> (0 until a.length()).map { a.optString(it) } }.orEmpty(),
+            growSeed = forest.optString("growSeed").takeIf { it.length >= 6 },
             stepsToday = steps.optInt("today"), stepsGoal = steps.optInt("goal", 8_000).coerceAtLeast(1),
             km = steps.optDouble("km", 0.0), stepsEnabled = steps.optBoolean("enabled", true),
             updatedAt = at,
