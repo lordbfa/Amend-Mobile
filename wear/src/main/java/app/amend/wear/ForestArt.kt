@@ -73,17 +73,18 @@ internal fun ForestScene(trees: Int, seeds: List<String>, growSeed: String?, gro
         val spacing = (w * 0.9f) / slots
         planted.forEachIndexed { i, t ->
             val x = w * 0.05f + spacing * (i + 0.5f)
-            drawTree(t.species, 1f, t.drawSeed, Offset(x, ground + 2f), h * 0.6f, sway * (1f + (i % 3) * 0.2f))
+            // the phone's proportions: a tree about twice as tall as the gap between trees
+            drawTree(t.species, 1f, t.drawSeed, Offset(x, ground + 2f), min(h * 0.55f, spacing * 1.9f), sway * (1f + (i % 3) * 0.2f))
         }
         drawGround(ground)
         drawTree(
             growingTree.species, anim.value, 1000 + trees,
-            Offset(w * 0.05f + spacing * (slots - 0.5f), ground + 6f), h * 0.72f, sway,
+            Offset(w * 0.05f + spacing * (slots - 0.5f), ground + 6f), min(h * 0.66f, spacing * 2.3f), sway,
         )
     }
 }
 
-private const val MAX_SHOWN = 8
+private const val MAX_SHOWN = 5
 
 /** The far hill, in the phone's forest colours (night version: the watch is always dark). */
 private fun DrawScope.drawBackHill(ground: Float) {
