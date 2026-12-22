@@ -220,6 +220,11 @@
             android:name=".util.CallActionReceiver"
             android:exported="false" />
 
+        <!-- Checks every ~10 minutes that the live connection still works (see KeepAlive) -->
+        <receiver
+            android:name=".util.KeepAliveReceiver"
+            android:exported="false" />
+
         <receiver
             android:name=".util.BootReceiver"
             android:exported="false">

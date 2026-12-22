@@ -207,6 +207,7 @@ fun WeatherCard(repo: AmendRepository) {
         hasPermission = r.values.any { it }
         if (hasPermission) scope.launch { EcoWeather.refresh(context, force = true) }
     }
+    val locationAsk = app.amend.messenger.ui.components.rememberLocationAsk()
     LaunchedEffect(hasPermission) {
         EcoWeather.restore(context)
         if (hasPermission) EcoWeather.refresh(context)
@@ -229,7 +230,7 @@ fun WeatherCard(repo: AmendRepository) {
                     "Allow location to get heatwave, heavy-rain, river-flood, storm and air-quality alerts for where you are. Only your area (rounded to ~1 km) is sent to MET Norway and Open-Meteo.",
                     style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
-                Button(onClick = { launcher.launch(arrayOf(Manifest.permission.ACCESS_COARSE_LOCATION, Manifest.permission.ACCESS_FINE_LOCATION)) }, shape = RoundedCornerShape(16.dp)) {
+                Button(onClick = { locationAsk.ask { launcher.launch(arrayOf(Manifest.permission.ACCESS_COARSE_LOCATION, Manifest.permission.ACCESS_FINE_LOCATION)) } }, shape = RoundedCornerShape(16.dp)) {
                     Text("Allow location")
                 }
                 return@Column
@@ -436,8 +437,9 @@ fun EcoMapScreen(repo: AmendRepository, startPlanting: Boolean, onBack: () -> Un
     val mapRef = remember { arrayOfNulls<MapView>(1) }
     val markers = remember { mutableMapOf<String, Marker>() }
     val locationLauncher = rememberLauncherForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) { }
+    val mapLocationAsk = app.amend.messenger.ui.components.rememberLocationAsk()
     LaunchedEffect(Unit) {
-        if (here == null) locationLauncher.launch(arrayOf(Manifest.permission.ACCESS_FINE_LOCATION, Manifest.permission.ACCESS_COARSE_LOCATION))
+        if (here == null) { if (!SosManager.hasLocationPermission(context)) mapLocationAsk.ask { locationLauncher.launch(arrayOf(Manifest.permission.ACCESS_FINE_LOCATION, Manifest.permission.ACCESS_COARSE_LOCATION)) } }
         else EcoMap.loadAround(here.lat, here.lon)
     }
     BackHandler { if (picking != null) picking = null else if (selected != null) selected = null else onBack() }

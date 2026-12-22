@@ -123,11 +123,12 @@ fun SosMapScreen(repo: AmendRepository, onBack: () -> Unit, openSettings: () -> 
     var centred by remember { mutableStateOf(false) }
     var tab by remember { mutableIntStateOf(0) }
     val locationLauncher = rememberLauncherForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) { refresh++ }
+    val locationAsk = app.amend.messenger.ui.components.rememberLocationAsk()
     BackHandler { onBack() }
 
     LaunchedEffect(refresh) {
         if (!SosManager.hasLocationPermission(context)) {
-            locationLauncher.launch(arrayOf(Manifest.permission.ACCESS_FINE_LOCATION, Manifest.permission.ACCESS_COARSE_LOCATION))
+            locationAsk.ask { locationLauncher.launch(arrayOf(Manifest.permission.ACCESS_FINE_LOCATION, Manifest.permission.ACCESS_COARSE_LOCATION)) }
         }
         // the last known position, refreshed while the screen is open
         while (true) {

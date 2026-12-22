@@ -219,6 +219,7 @@ fun ChatScreen(repo: AmendRepository, peer: String, onBack: () -> Unit, onOpenCh
     val locationPermission = rememberLauncherForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) { r ->
         if (r.values.any { it }) showLive = true
     }
+    val locationAsk = app.amend.messenger.ui.components.rememberLocationAsk()
 
     DisposableEffect(peer) {
         AppVisibility.openPeer = peer
@@ -270,7 +271,7 @@ fun ChatScreen(repo: AmendRepository, peer: String, onBack: () -> Unit, onOpenCh
             onLive = {
                 if (peer in myShares) app.amend.messenger.util.LiveShareManager.stop(context, peer)
                 else if (app.amend.messenger.util.SosManager.hasLocationPermission(context)) showLive = true
-                else locationPermission.launch(arrayOf(Manifest.permission.ACCESS_FINE_LOCATION, Manifest.permission.ACCESS_COARSE_LOCATION))
+                else locationAsk.ask { locationPermission.launch(arrayOf(Manifest.permission.ACCESS_FINE_LOCATION, Manifest.permission.ACCESS_COARSE_LOCATION)) }
             },
         )
 
