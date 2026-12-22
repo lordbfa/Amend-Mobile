@@ -945,5 +945,21 @@
 "Yakındaki telefonların sizi bulabilmesi için Bluetooth'u açın",
 "Konumu açın: Android yakındaki telefonları bulmak için buna ihtiyaç duyar (hiçbir şey paylaşılmaz)",
 "Daha hızlı bağlantı için Wi-Fi'ı açın (bir ağa bağlı olması gerekmez)",
-"İki telefonda da amend açık ve mesh etkin olmalı. Bluetooth, Wi-Fi ve Konum açık, hotspot kapalı kalsın: telefonlar internet veya hotspot olmadan kendi bağlantılarını kurar."
+"İki telefonda da amend açık ve mesh etkin olmalı. Bluetooth, Wi-Fi ve Konum açık, hotspot kapalı kalsın: telefonlar internet veya hotspot olmadan kendi bağlantılarını kurar.",
+"📍 amend kapalıyken konum",
+"📍 amend konumunu nasıl kullanır",
+"amend, uygulama kapalıyken veya kullanılmıyorken de şu özellikler için telefonunun konumunu toplar:",
+"amend, uygulama kapalıyken veya kullanılmıyorken de dahil olmak üzere, şu özellikler için telefonunun konumunu (kesin veya yaklaşık) toplar:",
+"SOS başlattığında, canlı konumun uçtan uca şifreli olarak seçtiğin kişilere gönderilir, sen durdurana kadar; amend kapalıyken veya telefonun kilitliyken bile.",
+"Sohbette konum paylaşma",
+"Yalnızca paylaşmayı seçtiğinde, bir kez ya da seçtiğin süre boyunca canlı, uçtan uca şifreli olarak o sohbete. Canlı paylaşım, süre dolana veya sen durdurana kadar amend kapalıyken de sürer.",
+"Hava ve çevre uyarıları",
+"Bölgen, yaklaşık 1 km'ye yuvarlanarak, tahmin ve uyarı almak için MET Norway ve Open-Meteo'ya gönderilir. Uyarılar açıksa bu, amend kapalıyken de birkaç saatte bir arka planda kontrol edilir.",
+"Eko harita",
+"Bölgen, yakınındaki eko raporları amend'in relay'lerinden istemek için kullanılır. Paylaştığın bir rapor, seçtiğin noktayı herkese açık haritada gösterir.",
+"Android, yakındaki telefonları Bluetooth ile bulmak için konum izni ister. amend mesh için konumunu kaydetmez veya göndermez.",
+"amend konumunu asla satmaz ve reklam ya da analiz için kullanmaz. Konumu istediğin zaman Android ayarlarından kapatabilirsin.",
+"Sonraki ekranda \"Her zaman izin ver\"i seç.",
+"Kabul et",
+"Hayır, teşekkürler"
 ]

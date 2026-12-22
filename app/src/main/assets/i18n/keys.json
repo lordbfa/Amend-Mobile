@@ -945,5 +945,21 @@
 "Turn on Bluetooth so nearby phones can find you",
 "Turn on Location: Android needs it to find nearby phones (nothing is shared)",
 "Turn on Wi-Fi for a faster link (it doesn't need to be connected anywhere)",
-"Both phones need amend open with the mesh on. Keep Bluetooth, Wi-Fi and Location on and your hotspot off: the phones make their own link, no internet or hotspot needed."
+"Both phones need amend open with the mesh on. Keep Bluetooth, Wi-Fi and Location on and your hotspot off: the phones make their own link, no internet or hotspot needed.",
+"📍 Location while amend is closed",
+"📍 How amend uses your location",
+"amend collects your phone's location also when the app is closed or not in use, for these features:",
+"amend collects your phone's location (precise or approximate) for these features, including when the app is closed or not in use:",
+"When you start an SOS, your live location is sent, end-to-end encrypted, to the people you chose until you stop it, even while amend is closed or your phone is locked.",
+"Sharing your location in a chat",
+"Only when you choose to share it, once or live for the time you pick, end-to-end encrypted, to that chat. Live sharing goes on while amend is closed until the time is up or you stop it.",
+"Weather and eco alerts",
+"Your area, rounded to about 1 km, is sent to MET Norway and Open-Meteo to get forecasts and alerts. With alerts on, this is checked every few hours in the background, also while amend is closed.",
+"Eco map",
+"Your area is used to ask amend's relays for eco reports near you. A report you post shows the spot you pick on the public map.",
+"Android needs location permission to find nearby phones over Bluetooth. amend doesn't record or send your location for the mesh.",
+"amend never sells your location or uses it for ads or analytics. You can turn location off at any time in Android settings.",
+"On the next screen, choose \"Allow all the time\".",
+"Agree",
+"No thanks"
 ]
