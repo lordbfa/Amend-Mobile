@@ -945,5 +945,21 @@
 "Nyalakan Bluetooth agar ponsel di dekat Anda bisa menemukan Anda",
 "Nyalakan Lokasi: Android memerlukannya untuk menemukan ponsel di dekat Anda (tidak ada yang dibagikan)",
 "Nyalakan Wi-Fi untuk koneksi lebih cepat (tidak perlu tersambung ke jaringan mana pun)",
-"Kedua ponsel perlu membuka amend dengan mesh aktif. Biarkan Bluetooth, Wi-Fi, dan Lokasi menyala serta hotspot mati: ponsel membuat sambungannya sendiri, tanpa internet atau hotspot."
+"Kedua ponsel perlu membuka amend dengan mesh aktif. Biarkan Bluetooth, Wi-Fi, dan Lokasi menyala serta hotspot mati: ponsel membuat sambungannya sendiri, tanpa internet atau hotspot.",
+"📍 Lokasi saat amend ditutup",
+"📍 Cara amend menggunakan lokasimu",
+"amend mengumpulkan lokasi ponselmu juga saat aplikasi ditutup atau tidak digunakan, untuk fitur-fitur ini:",
+"amend mengumpulkan lokasi ponselmu (akurat atau perkiraan) untuk fitur-fitur ini, termasuk saat aplikasi ditutup atau tidak digunakan:",
+"Saat kamu memulai SOS, lokasi langsungmu dikirim, terenkripsi end-to-end, ke orang-orang yang kamu pilih sampai kamu menghentikannya, bahkan saat amend ditutup atau ponsel terkunci.",
+"Berbagi lokasi di chat",
+"Hanya saat kamu memilih membagikannya, sekali atau langsung selama waktu yang kamu pilih, terenkripsi end-to-end, ke chat itu. Berbagi langsung tetap berjalan saat amend ditutup sampai waktunya habis atau kamu menghentikannya.",
+"Peringatan cuaca dan lingkungan",
+"Areamu, dibulatkan sekitar 1 km, dikirim ke MET Norway dan Open-Meteo untuk mendapatkan prakiraan dan peringatan. Jika peringatan aktif, ini diperiksa setiap beberapa jam di latar belakang, juga saat amend ditutup.",
+"Peta eco",
+"Areamu digunakan untuk meminta laporan eco di dekatmu dari relay amend. Laporan yang kamu kirim menampilkan titik yang kamu pilih di peta publik.",
+"Android memerlukan izin lokasi untuk menemukan ponsel terdekat lewat Bluetooth. amend tidak merekam atau mengirim lokasimu untuk mesh.",
+"amend tidak pernah menjual lokasimu atau memakainya untuk iklan atau analitik. Kamu bisa mematikan lokasi kapan saja di pengaturan Android.",
+"Di layar berikutnya, pilih \"Izinkan sepanjang waktu\".",
+"Setuju",
+"Tidak, terima kasih"
 ]

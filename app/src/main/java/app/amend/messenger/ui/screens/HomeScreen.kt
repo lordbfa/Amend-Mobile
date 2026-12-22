@@ -173,26 +173,16 @@ fun HomeScreen(app: AmendApp, repo: AmendRepository, openChat: (String) -> Unit)
             askLocation = true
         }
     }
-    if (askLocation) {
-        AlertDialog(
-            onDismissRequest = { askLocation = false; sosPrefs.askedLocation = true },
-            title = { Text("📍 Allow location for SOS") },
-            text = {
-                Text(
-                    "If you're ever in danger, amend can send your live location to the people you chat with. " +
-                        "It's only used during an SOS you start — never otherwise — and it's end-to-end encrypted. " +
-                        "Allow it now so it works instantly when it matters."
-                )
-            },
-            confirmButton = {
-                TextButton(onClick = {
-                    askLocation = false
-                    sosPrefs.askedLocation = true
-                    locationLauncher.launch(arrayOf(android.Manifest.permission.ACCESS_FINE_LOCATION, android.Manifest.permission.ACCESS_COARSE_LOCATION))
-                }) { Text("Allow") }
-            },
-            dismissButton = { TextButton(onClick = { askLocation = false; sosPrefs.askedLocation = true }) { Text("Not now") } },
-        )
+    // the full location disclosure (Google Play's Prominent Disclosure) before Android's prompt
+    val locationAsk = app.amend.messenger.ui.components.rememberLocationAsk()
+    LaunchedEffect(askLocation) {
+        if (askLocation) {
+            askLocation = false
+            sosPrefs.askedLocation = true
+            locationAsk.ask {
+                locationLauncher.launch(arrayOf(android.Manifest.permission.ACCESS_FINE_LOCATION, android.Manifest.permission.ACCESS_COARSE_LOCATION))
+            }
+        }
     }
     LaunchedEffect(repo) {
         repo.events.collect { e ->

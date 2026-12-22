@@ -945,5 +945,21 @@
 "Activa el Bluetooth para que los teléfonos cercanos te encuentren",
 "Activa la ubicación: Android la necesita para encontrar teléfonos cercanos (no se comparte nada)",
 "Activa el Wi-Fi para una conexión más rápida (no hace falta conectarse a ninguna red)",
-"Ambos teléfonos necesitan amend abierto con la malla activada. Mantén Bluetooth, Wi-Fi y ubicación activados y el punto de acceso apagado: los teléfonos crean su propio enlace, sin internet ni punto de acceso."
+"Ambos teléfonos necesitan amend abierto con la malla activada. Mantén Bluetooth, Wi-Fi y ubicación activados y el punto de acceso apagado: los teléfonos crean su propio enlace, sin internet ni punto de acceso.",
+"📍 Ubicación con amend cerrado",
+"📍 Cómo usa amend tu ubicación",
+"amend recoge la ubicación de tu teléfono también cuando la app está cerrada o no se usa, para estas funciones:",
+"amend recoge la ubicación de tu teléfono (precisa o aproximada) para estas funciones, incluso cuando la app está cerrada o no se usa:",
+"Cuando inicias un SOS, tu ubicación en vivo se envía, cifrada de extremo a extremo, a las personas que elegiste hasta que lo detengas, incluso con amend cerrado o el teléfono bloqueado.",
+"Compartir tu ubicación en un chat",
+"Solo cuando decides compartirla, una vez o en vivo durante el tiempo que elijas, cifrada de extremo a extremo, en ese chat. Compartir en vivo sigue con amend cerrado hasta que acabe el tiempo o lo detengas.",
+"Alertas del tiempo y ambientales",
+"Tu zona, redondeada a aproximadamente 1 km, se envía a MET Norway y Open-Meteo para obtener previsiones y alertas. Con las alertas activadas, se comprueba cada pocas horas en segundo plano, también con amend cerrado.",
+"Mapa ecológico",
+"Tu zona se usa para pedir a los relés de amend informes ecológicos cerca de ti. Un informe que publicas muestra el lugar que eliges en el mapa público.",
+"Android necesita el permiso de ubicación para encontrar teléfonos cercanos por Bluetooth. amend no registra ni envía tu ubicación para la malla.",
+"amend nunca vende tu ubicación ni la usa para anuncios o analíticas. Puedes desactivar la ubicación cuando quieras en los ajustes de Android.",
+"En la siguiente pantalla, elige \"Permitir todo el tiempo\".",
+"Aceptar",
+"No, gracias"
 ]

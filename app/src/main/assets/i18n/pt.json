@@ -945,5 +945,21 @@
 "Ative o Bluetooth para que celulares próximos encontrem você",
 "Ative a localização: o Android precisa dela para encontrar celulares próximos (nada é compartilhado)",
 "Ative o Wi-Fi para uma conexão mais rápida (não precisa estar conectado a nenhuma rede)",
-"Os dois celulares precisam do amend aberto com a malha ativada. Mantenha Bluetooth, Wi-Fi e localização ativados e o hotspot desligado: os celulares criam a própria conexão, sem internet nem hotspot."
+"Os dois celulares precisam do amend aberto com a malha ativada. Mantenha Bluetooth, Wi-Fi e localização ativados e o hotspot desligado: os celulares criam a própria conexão, sem internet nem hotspot.",
+"📍 Localização com o amend fechado",
+"📍 Como o amend usa sua localização",
+"O amend coleta a localização do seu celular também quando o app está fechado ou sem uso, para estes recursos:",
+"O amend coleta a localização do seu celular (precisa ou aproximada) para estes recursos, inclusive quando o app está fechado ou sem uso:",
+"Quando você inicia um SOS, sua localização em tempo real é enviada, com criptografia de ponta a ponta, às pessoas escolhidas até você parar, mesmo com o amend fechado ou o celular bloqueado.",
+"Compartilhar sua localização em uma conversa",
+"Só quando você escolhe compartilhar, uma vez ou em tempo real pelo tempo escolhido, com criptografia de ponta a ponta, naquela conversa. O compartilhamento em tempo real continua com o amend fechado até o tempo acabar ou você parar.",
+"Alertas de clima e meio ambiente",
+"Sua região, arredondada para cerca de 1 km, é enviada ao MET Norway e ao Open-Meteo para obter previsões e alertas. Com os alertas ativados, isso é verificado a cada poucas horas em segundo plano, também com o amend fechado.",
+"Mapa ecológico",
+"Sua região é usada para pedir aos relays do amend relatos ecológicos perto de você. Um relato que você publica mostra o local escolhido no mapa público.",
+"O Android precisa da permissão de localização para encontrar celulares próximos por Bluetooth. O amend não registra nem envia sua localização para a malha.",
+"O amend nunca vende sua localização nem a usa para anúncios ou análises. Você pode desativar a localização a qualquer momento nas configurações do Android.",
+"Na próxima tela, escolha \"Permitir o tempo todo\".",
+"Concordar",
+"Não, obrigado"
 ]

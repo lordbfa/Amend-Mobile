@@ -55,6 +55,7 @@ fun MeshCard() {
     val launcher = rememberLauncherForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) { result ->
         if (result.values.all { it }) Mesh.setEnabled(context, true)
     }
+    val locationAsk = app.amend.messenger.ui.components.rememberLocationAsk()
     GlassCard(Modifier.fillMaxWidth()) {
         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
@@ -78,7 +79,7 @@ fun MeshCard() {
                     haptics.tick()
                     if (!on) Mesh.setEnabled(context, false)
                     else if (Mesh.hasPermissions(context)) Mesh.setEnabled(context, true)
-                    else launcher.launch(Mesh.permissions())
+                    else locationAsk.ask { launcher.launch(Mesh.permissions()) }
                 })
             }
             Text(

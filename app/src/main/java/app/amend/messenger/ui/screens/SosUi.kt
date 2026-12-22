@@ -113,6 +113,7 @@ fun SosOverlay(repo: AmendRepository?) {
     val permissionLauncher = rememberLauncherForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) { result ->
         if (result.values.any { it }) SosManager.startTracking(context)
     }
+    val locationAsk = app.amend.messenger.ui.components.rememberLocationAsk()
     val needsAsk = state !is SosState.Idle && when (val s0 = state) {
         is SosState.Countdown -> !s0.practice
         is SosState.Active -> !s0.practice
@@ -120,7 +121,7 @@ fun SosOverlay(repo: AmendRepository?) {
     }
     LaunchedEffect(needsAsk) {
         if (needsAsk && !SosManager.hasLocationPermission(context)) {
-            permissionLauncher.launch(arrayOf(Manifest.permission.ACCESS_FINE_LOCATION, Manifest.permission.ACCESS_COARSE_LOCATION))
+            locationAsk.ask { permissionLauncher.launch(arrayOf(Manifest.permission.ACCESS_FINE_LOCATION, Manifest.permission.ACCESS_COARSE_LOCATION)) }
         }
     }
 
@@ -239,7 +240,7 @@ private fun ActiveScreen(s: SosState.Active, repo: AmendRepository?, onMinimise:
                     onClick = {
                         haptics.heavy()
                         if (!hasPermission) {
-                            permissionLauncher.launch(arrayOf(Manifest.permission.ACCESS_FINE_LOCATION, Manifest.permission.ACCESS_COARSE_LOCATION))
+                            locationAsk.ask { permissionLauncher.launch(arrayOf(Manifest.permission.ACCESS_FINE_LOCATION, Manifest.permission.ACCESS_COARSE_LOCATION)) }
                         } else {
                             context.startActivity(Intent(Settings.ACTION_LOCATION_SOURCE_SETTINGS).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
                         }
