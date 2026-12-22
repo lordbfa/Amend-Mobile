@@ -439,7 +439,7 @@ fun EcoMapScreen(repo: AmendRepository, startPlanting: Boolean, onBack: () -> Un
     val locationLauncher = rememberLauncherForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) { }
     val mapLocationAsk = app.amend.messenger.ui.components.rememberLocationAsk()
     LaunchedEffect(Unit) {
-        if (here == null && !SosManager.hasLocationPermission(context)) mapLocationAsk.ask { locationLauncher.launch(arrayOf(Manifest.permission.ACCESS_FINE_LOCATION, Manifest.permission.ACCESS_COARSE_LOCATION)) }
+        if (here == null) { if (!SosManager.hasLocationPermission(context)) mapLocationAsk.ask { locationLauncher.launch(arrayOf(Manifest.permission.ACCESS_FINE_LOCATION, Manifest.permission.ACCESS_COARSE_LOCATION)) } }
         else EcoMap.loadAround(here.lat, here.lon)
     }
     BackHandler { if (picking != null) picking = null else if (selected != null) selected = null else onBack() }

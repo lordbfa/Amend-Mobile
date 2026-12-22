@@ -1,5 +1,6 @@
 package app.amend.messenger.ui.screens
 
+import app.amend.messenger.ui.components.rememberLocationAsk
 import app.amend.messenger.ui.theme.Brand
 import app.amend.messenger.ui.theme.LocalDark
 
@@ -174,7 +175,7 @@ fun HomeScreen(app: AmendApp, repo: AmendRepository, openChat: (String) -> Unit)
         }
     }
     // the full location disclosure (Google Play's Prominent Disclosure) before Android's prompt
-    val locationAsk = app.amend.messenger.ui.components.rememberLocationAsk()
+    val locationAsk = rememberLocationAsk()
     LaunchedEffect(askLocation) {
         if (askLocation) {
             askLocation = false

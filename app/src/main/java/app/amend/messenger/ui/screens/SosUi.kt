@@ -222,6 +222,7 @@ private fun ActiveScreen(s: SosState.Active, repo: AmendRepository?, onMinimise:
             // re-check permission / location switch every second while this screen is open
             val hasPermission = remember(now / 1000) { SosManager.hasLocationPermission(context) }
             val locationOn = remember(now / 1000) { SosManager.isLocationOn(context) }
+            val locationAsk = app.amend.messenger.ui.components.rememberLocationAsk()
             val permissionLauncher = rememberLauncherForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) { result ->
                 if (result.values.any { it }) SosManager.startTracking(context)
             }
