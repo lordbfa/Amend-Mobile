@@ -156,6 +156,10 @@ fun YouTab(app: AmendApp, repo: AmendRepository, openSettings: () -> Unit = {}, 
                 }
             }
         }
+        // mental health: helplines in your country and two calm, eco games
+        FloatingSection("Feeling low?", subtitle = "Someone to talk to, and a calm moment", icon = "💚") {
+            WellbeingContent()
+        }
         // all achievements in one floating section: tap it and Forest and Impact slide down
         val eco by repo.eco.collectAsStateWithLifecycle()
         val unlocked = remember(eco) {
