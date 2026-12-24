@@ -372,6 +372,23 @@ private fun NotificationPreviewCard() {
     }
 }
 
+/** Who can message you: everyone (strangers land in requests), or only people you accept. */
+@Composable
+private fun StrangersCard() {
+    val context = LocalContext.current
+    val teen = app.amend.messenger.util.AgeCheck.shielded
+    val on = app.amend.messenger.util.StrangerShield.onlyAccepted || teen
+    SettingSwitch(
+        "Only people I accept can message me",
+        when {
+            teen -> "Always on for under-18s: only people you've accepted, or chats you started, can reach you."
+            on -> "On: messages from anyone you haven't accepted or written to are dropped. Share your amend ID or QR code to let someone in."
+            else -> "Off: strangers land in message requests. Any request with a photo, video or file goes to Filtered requests, silently, with nothing shown."
+        },
+        on,
+    ) { if (!teen) app.amend.messenger.util.StrangerShield.set(context, it) }
+}
+
 /** Screenshot protection on/off: chats and other people's profiles vs. your own screens. */
 @Composable
 private fun ScreenshotCard() {
@@ -469,6 +486,7 @@ private fun PrivacyPage(app: AmendApp, repo: AmendRepository) {
     NotificationPreviewCard()
     ReadReceiptsCard(repo)
     AgeCard()
+    StrangersCard()
     InstantsAudienceCard(repo)
     ScreenshotCard()
     WatchTextCard()

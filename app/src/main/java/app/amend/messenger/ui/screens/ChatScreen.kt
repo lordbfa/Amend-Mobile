@@ -78,6 +78,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.TextButton
 import app.amend.messenger.ui.Text
 import androidx.compose.foundation.text.input.maxLength
@@ -937,6 +938,19 @@ private fun MessageBubble(
     var langNote by remember(message.id) { mutableStateOf<String?>(null) }
     var langBusy by remember(message.id) { mutableStateOf(false) }
     var strangerRevealed by remember(message.id) { mutableStateOf(false) }
+    // a stranger's photo or file is shown only after a clear "are you sure"
+    var confirmReveal by remember(message.id) { mutableStateOf(false) }
+    if (confirmReveal) {
+        AlertDialog(
+            onDismissRequest = { confirmReveal = false },
+            title = { Text("Show this?") },
+            text = {
+                Text("It's from someone you haven't accepted. It could be something you don't want to see. If it's explicit or abusive, block and report them instead.")
+            },
+            confirmButton = { TextButton(onClick = { confirmReveal = false; strangerRevealed = true }) { Text("Show") } },
+            dismissButton = { TextButton(onClick = { confirmReveal = false }) { Text("Don't show") } },
+        )
+    }
     val mediaKind = remember(message.extra, message.type) {
         if (message.type == MessageType.VIDEO || message.type == MessageType.FILE) app.amend.messenger.data.MediaInfo.fromJson(message.extra)?.kind else null
     }
@@ -1030,7 +1044,7 @@ private fun MessageBubble(
                     )
                 } else if (fromStranger && !strangerRevealed && message.type in STRANGER_HIDDEN) {
                     // Media, files and locations from someone you haven't accepted stay covered until you choose to look
-                    Column(Modifier.clickable { strangerRevealed = true }) {
+                    Column(Modifier.clickable { confirmReveal = true }) {
                         Text("Hidden " + when (message.type) {
                             MessageType.VOICE -> "voice message"; MessageType.VIDEO -> "video"; MessageType.LIVE -> "location"; else -> "photo or file"
                         }, color = textColor, style = MaterialTheme.typography.bodyMedium)

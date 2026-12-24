@@ -52,6 +52,7 @@ class AmendApp : Application() {
         app.amend.messenger.util.Performance.load(this)
         app.amend.messenger.util.CheckIn.restore(this)
         app.amend.messenger.util.ScreenProtection.load(this)
+        app.amend.messenger.util.StrangerShield.load(this)
         app.amend.messenger.util.WearSync.load(this)
         app.amend.messenger.util.AgeCheck.load(this)
         applyTorMode()
@@ -119,7 +120,7 @@ class AmendApp : Application() {
         _repository.value?.let { if (it.me == keys.publicKeyHex) return it }
         // forward-secret chats: sealed with a Keystore key of this identity, never with the nsec
         val repo = AmendRepository(dataDir(), keys, ratchetSealer = ratchetSealerFor(keys.publicKeyHex))
-        repo.blockStrangers = app.amend.messenger.util.AgeCheck.shielded
+        repo.blockStrangers = app.amend.messenger.util.AgeCheck.shielded || app.amend.messenger.util.StrangerShield.onlyAccepted
         repo.externalStats = {
             val mine = app.amend.messenger.util.EcoMap.reports.value.values.count { it.author == repo.me }.toLong()
             mine to app.amend.messenger.util.StepTracker.ui.value.monthKm.toLong()
@@ -169,8 +170,17 @@ class AmendApp : Application() {
                 // in a shared garden, say who wrote it
                 val text = e.message.author?.takeIf { repo.isGroup(e.peer) }?.let { repo.displayName(it) + ": " + base } ?: base
                 val unread = repo.conversations.value[e.peer]?.unread ?: 1
-                val name = repo.displayName(e.peer) + if (repo.isAccepted(e.peer)) "" else " (new request)"
-                Notifications.message(this, e.peer, name, text, unread.coerceAtLeast(1))
+                val accepted = repo.isAccepted(e.peer) || repo.conversations.value[e.peer]?.messages?.any { it.fromMe } == true
+                if (!accepted) {
+                    // a request: never its words, name or picture in the notification, and nothing
+                    // at all for one that sent a photo, video or file (see StrangerShield)
+                    if (app.amend.messenger.util.StrangerShield.isMedia(e.message)) return
+                    val c = repo.conversations.value[e.peer]
+                    if (c != null && app.amend.messenger.util.StrangerShield.isFiltered(c, false)) return
+                    Notifications.message(this, e.peer, app.amend.messenger.ui.tr("New message request"), app.amend.messenger.ui.tr("Someone you haven't accepted wrote to you"), 1)
+                    return
+                }
+                Notifications.message(this, e.peer, repo.displayName(e.peer), text, unread.coerceAtLeast(1))
             }
             // their ratchet identity changed: a verified contact has to be checked again
             is AmendEvent.SecurityCodeChanged -> app.amend.messenger.util.Verified.set(e.peer, false)

@@ -1003,5 +1003,20 @@
 "Piezas sacadas: {0}",
 "Todos los días, de 15:00 a 3:00",
 "24 horas, gratis",
-"24 horas"
+"24 horas",
+"Alguien a quien no has aceptado te ha escrito",
+"🚫 Solicitudes filtradas · {0}",
+"Personas que no has aceptado y que enviaron fotos, vídeos o archivos. No se muestra nada hasta que abras una.",
+"Bloquear las {0}",
+"¿Bloquear todas las solicitudes filtradas?",
+"No podrán volver a escribirte y sus mensajes se borrarán de este teléfono.",
+"Bloquear todas",
+"¿Mostrar esto?",
+"Es de alguien a quien no has aceptado. Podría ser algo que no quieras ver. Si es explícito u ofensivo, bloquéalo y denúncialo en su lugar.",
+"Mostrar",
+"No mostrar",
+"Solo me pueden escribir las personas que acepto",
+"Siempre activado para menores de 18: solo pueden contactarte las personas que aceptaste o los chats que iniciaste.",
+"Activado: se descartan los mensajes de cualquiera a quien no hayas aceptado o escrito. Comparte tu ID de amend o tu código QR para dejar entrar a alguien.",
+"Desactivado: los desconocidos llegan a las solicitudes de mensaje. Cualquier solicitud con foto, vídeo o archivo va en silencio a Solicitudes filtradas, sin mostrar nada."
 ]

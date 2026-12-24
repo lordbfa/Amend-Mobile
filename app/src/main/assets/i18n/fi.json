@@ -1003,5 +1003,20 @@
 "Nostettu: {0}",
 "Joka päivä klo 15–3",
 "Ympäri vuorokauden, maksuton",
-"Ympäri vuorokauden"
+"Ympäri vuorokauden",
+"Joku, jota et ole hyväksynyt, kirjoitti sinulle",
+"🚫 Suodatetut pyynnöt · {0}",
+"Henkilöt, joita et ole hyväksynyt ja jotka lähettivät kuvia, videoita tai tiedostoja. Mitään ei näytetä ennen kuin avaat sen.",
+"Estä kaikki {0}",
+"Estetäänkö kaikki suodatetut pyynnöt?",
+"He eivät voi enää lähettää sinulle viestejä, ja heidän viestinsä poistetaan tästä puhelimesta.",
+"Estä kaikki",
+"Näytetäänkö tämä?",
+"Se on henkilöltä, jota et ole hyväksynyt. Se voi olla jotain, mitä et halua nähdä. Jos se on rivoa tai loukkaavaa, estä ja ilmoita hänestä mieluummin.",
+"Näytä",
+"Älä näytä",
+"Vain hyväksymäni ihmiset voivat lähettää minulle viestejä",
+"Aina päällä alle 18-vuotiaille: vain hyväksymäsi ihmiset tai aloittamasi keskustelut tavoittavat sinut.",
+"Päällä: viestit keneltä tahansa, jota et ole hyväksynyt tai jolle et ole kirjoittanut, hylätään. Jaa amend-tunnuksesi tai QR-koodisi päästääksesi jonkun sisään.",
+"Pois: tuntemattomat päätyvät viestipyyntöihin. Jokainen pyyntö, jossa on kuva, video tai tiedosto, menee hiljaa suodatettuihin pyyntöihin, eikä mitään näytetä."
 ]
