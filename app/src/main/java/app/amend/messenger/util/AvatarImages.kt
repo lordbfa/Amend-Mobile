@@ -147,6 +147,9 @@ object AvatarImages {
      */
     suspend fun load(context: Context, picture: String, pubkey: String? = null): ImageBitmap? {
         if (!Profile.isValidPicture(picture)) return null
+        // a stranger's picture isn't shown at all, whether it's a link or inline data:
+        // otherwise an account could put an explicit picture in front of you just by writing
+        if (pubkey != null && !mayFetch(pubkey)) return null
         val k = key(picture)
         memory.get(k)?.let { return it }
         val image = withContext(Dispatchers.IO) {

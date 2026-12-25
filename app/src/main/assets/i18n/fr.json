@@ -1003,5 +1003,20 @@
 "Déchets sortis : {0}",
 "Tous les jours, de 15 h à 3 h",
 "24 h/24, gratuit",
-"24 h/24"
+"24 h/24",
+"Quelqu'un que vous n'avez pas accepté vous a écrit",
+"🚫 Demandes filtrées · {0}",
+"Des personnes que vous n'avez pas acceptées et qui ont envoyé des photos, vidéos ou fichiers. Rien n'est affiché tant que vous n'en ouvrez pas une.",
+"Tout bloquer ({0})",
+"Bloquer toutes les demandes filtrées ?",
+"Elles ne pourront plus vous écrire, et leurs messages seront supprimés de ce téléphone.",
+"Tout bloquer",
+"Afficher ceci ?",
+"Cela vient de quelqu'un que vous n'avez pas accepté. Cela pourrait être quelque chose que vous ne voulez pas voir. Si c'est explicite ou abusif, bloquez et signalez plutôt la personne.",
+"Afficher",
+"Ne pas afficher",
+"Seules les personnes que j'accepte peuvent m'écrire",
+"Toujours activé pour les moins de 18 ans : seules les personnes acceptées, ou les discussions que vous avez commencées, peuvent vous joindre.",
+"Activé : les messages de quiconque que vous n'avez pas accepté ou à qui vous n'avez pas écrit sont ignorés. Partagez votre identifiant amend ou votre QR code pour laisser entrer quelqu'un.",
+"Désactivé : les inconnus arrivent dans les demandes de message. Toute demande avec une photo, une vidéo ou un fichier va discrètement dans Demandes filtrées, sans rien afficher."
 ]

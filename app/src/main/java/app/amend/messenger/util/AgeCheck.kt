@@ -33,6 +33,6 @@ object AgeCheck {
     fun set(context: Context, g: Group) {
         group = g
         context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit().putString(KEY, g.name).apply()
-        (context.applicationContext as? app.amend.messenger.AmendApp)?.repository?.value?.blockStrangers = g == Group.TEEN
+        StrangerShield.apply(context)
     }
 }

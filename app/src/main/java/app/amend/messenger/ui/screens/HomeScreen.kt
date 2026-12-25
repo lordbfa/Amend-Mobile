@@ -495,7 +495,11 @@ private fun ChatsTab(repo: AmendRepository, openChat: (String) -> Unit, onScan: 
     val sorted = remember(conversations) {
         conversations.values.sortedWith(compareByDescending<Conversation> { it.pinned }.thenByDescending { it.lastActivity })
     }
-    val (accepted, requests) = sorted.partition { repo.isAccepted(it.peer) || it.messages.any { m -> m.fromMe } }
+    val (accepted, allRequests) = sorted.partition { repo.isAccepted(it.peer) || it.messages.any { m -> m.fromMe } }
+    // requests that sent a photo, video or file wait in their own folder (StrangerShield)
+    val (filtered, requests) = allRequests.partition { app.amend.messenger.util.StrangerShield.isFiltered(it, false) }
+    var showFiltered by remember { mutableStateOf(false) }
+    var blockAllFiltered by remember { mutableStateOf(false) }
     var showInstant by remember { mutableStateOf(false) }
     if (showInstant) InstantCameraScreen(repo, presetRecipients = emptyList(), onClose = { showInstant = false })
 
@@ -511,13 +515,51 @@ private fun ChatsTab(repo: AmendRepository, openChat: (String) -> Unit, onScan: 
         if (requests.isNotEmpty()) {
             item { SectionLabel("🌾 Message requests · ${requests.size}") }
             items(requests, key = { "r" + it.peer }) { c -> ConversationRow(repo, c, profiles[c.peer], openChat, isRequest = true) }
+        }
+        if (filtered.isNotEmpty()) {
+            item(key = "filtered") {
+                Row(
+                    Modifier.fillMaxWidth().clickable { showFiltered = !showFiltered }.padding(horizontal = 20.dp, vertical = 10.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Column(Modifier.weight(1f)) {
+                        Text("🚫 Filtered requests · ${filtered.size}", style = MaterialTheme.typography.labelLarge)
+                        Text(
+                            "People you haven't accepted who sent photos, videos or files. Nothing is shown until you open one.",
+                            style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                    }
+                    Text(if (showFiltered) "▲" else "▼", color = MaterialTheme.colorScheme.onSurfaceVariant)
+                }
+            }
+            if (showFiltered) {
+                items(filtered, key = { "f" + it.peer }) { c -> ConversationRow(repo, c, profiles[c.peer], openChat, isRequest = true) }
+                item(key = "filtered-block") {
+                    TextButton(onClick = { blockAllFiltered = true }, modifier = Modifier.padding(start = 12.dp)) {
+                        Text("Block all ${filtered.size}", color = MaterialTheme.colorScheme.error)
+                    }
+                }
+            }
+        }
+        if (requests.isNotEmpty() || filtered.isNotEmpty()) {
             item { SectionLabel("💬 Conversations") }
         }
-        if (accepted.isEmpty() && requests.isEmpty()) {
+        if (accepted.isEmpty() && requests.isEmpty() && filtered.isEmpty()) {
             item { EmptyChats() }
         }
         item(key = "walking") { WalkingChatRow(onOpen = { openChat(StepTracker.REPORTS_PEER) }) }
         items(accepted, key = { it.peer }) { c -> ConversationRow(repo, c, profiles[c.peer], openChat, isRequest = false) }
+    }
+    if (blockAllFiltered) {
+        AlertDialog(
+            onDismissRequest = { blockAllFiltered = false },
+            title = { Text("Block all filtered requests?") },
+            text = { Text("They can't message you again, and their messages are deleted from this phone.") },
+            confirmButton = {
+                TextButton(onClick = { blockAllFiltered = false; filtered.forEach { repo.block(it.peer) } }) { Text("Block all", color = MaterialTheme.colorScheme.error) }
+            },
+            dismissButton = { TextButton(onClick = { blockAllFiltered = false }) { Text("Cancel") } },
+        )
     }
 }
 

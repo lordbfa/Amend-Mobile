@@ -1003,5 +1003,20 @@
 "Pieces lifted out: {0}",
 "Every day, 3 PM – 3 AM",
 "24 hours, free",
-"24 hours"
+"24 hours",
+"Someone you haven't accepted wrote to you",
+"🚫 Filtered requests · {0}",
+"People you haven't accepted who sent photos, videos or files. Nothing is shown until you open one.",
+"Block all {0}",
+"Block all filtered requests?",
+"They can't message you again, and their messages are deleted from this phone.",
+"Block all",
+"Show this?",
+"It's from someone you haven't accepted. It could be something you don't want to see. If it's explicit or abusive, block and report them instead.",
+"Show",
+"Don't show",
+"Only people I accept can message me",
+"Always on for under-18s: only people you've accepted, or chats you started, can reach you.",
+"On: messages from anyone you haven't accepted or written to are dropped. Share your amend ID or QR code to let someone in.",
+"Off: strangers land in message requests. Any request with a photo, video or file goes to Filtered requests, silently, with nothing shown."
 ]
