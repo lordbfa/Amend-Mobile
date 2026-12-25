@@ -156,9 +156,9 @@ fun YouTab(app: AmendApp, repo: AmendRepository, openSettings: () -> Unit = {}, 
                 }
             }
         }
-        // a list of numbers for your country, one tap to the dialer (like the emergency call)
-        FloatingSection("Feeling low?", subtitle = "Numbers you can call in your country", icon = "💚") {
-            HelplineList()
+        // two calm games, a question after them, then the numbers for your country
+        FloatingSection("Feeling low?", subtitle = "A calm moment, and someone to talk to", icon = "💚") {
+            WellbeingContent()
         }
         // all achievements in one floating section: tap it and Forest and Impact slide down
         val eco by repo.eco.collectAsStateWithLifecycle()
