@@ -30,8 +30,8 @@ import app.amend.messenger.ui.theme.Brand
 import app.amend.messenger.util.EcoWeather
 
 /**
- * "Feeling low?" in the You tab: a plain list of numbers for the person's country, each with a
- * short description. One tap opens the dialer with the number filled in, like the emergency
+ * The last step of "Feeling low?": a plain list of numbers for the person's country, each with
+ * a short description. One tap opens the dialer with the number filled in, like the emergency
  * call in SOS. Nothing else happens here, and nothing is recorded or sent anywhere.
  */
 @Composable
