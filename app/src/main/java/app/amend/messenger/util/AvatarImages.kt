@@ -154,7 +154,6 @@ object AvatarImages {
         memory.get(k)?.let { return it }
         val image = withContext(Dispatchers.IO) {
             if (picture.startsWith(Profile.DATA_PREFIX)) return@withContext decodeDataUri(picture)
-
             val dir = File(context.cacheDir, "avatars").apply { mkdirs() }
             val file = File(dir, k)
             if (!file.exists()) {

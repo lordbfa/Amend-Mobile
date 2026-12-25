@@ -24,7 +24,8 @@ object Helplines {
     private val byCountry: Map<String, List<Helpline>> = mapOf(
         "BD" to listOf(Helpline("Kaan Pete Roi", "09612119911", "09612-119911", "Every day, 3 PM – 3 AM")),
         "IN" to listOf(Helpline("Tele MANAS", "14416", "14416", "24 hours, free")),
-        "PK" to listOf(Helpline("Umang", "+923117786264", "0311 7786264", "24 hours, free")),
+        // a mobile number: the counselling is free, the call itself may not be
+        "PK" to listOf(Helpline("Umang", "+923117786264", "0311 7786264", "24 hours")),
         "FI" to listOf(Helpline("MIELI Kriisipuhelin", "+358925250111", "09 2525 0111", "24 hours")),
         "US" to listOf(Helpline("988 Suicide & Crisis Lifeline", "988", "988", "24 hours, free", text = true)),
         "CA" to listOf(Helpline("9-8-8 Suicide Crisis Helpline", "988", "988", "24 hours, free", text = true)),
