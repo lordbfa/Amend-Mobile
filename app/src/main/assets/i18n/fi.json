@@ -591,7 +591,7 @@
 "amend perustuu avoimeen Nostr-protokollaan. Avaimesi toimii missä tahansa Nostr-sovelluksessa.",
 "amendissa ei ole tilejä, mainoksia eikä analytiikkaa. Näin tietojesi kanssa toimitaan:",
 "Avaimesi",
-"Identiteettisi on tässä puhelimessa luotu avain, joka säilytetään Androidin suojatussa tallennustilassa. Emme koskaan näe sitä. Jos kadotat sen ilman varmuuskopiota, kukaan ei voi palauttaa sitä.",
+"Identiteettisi on tässä puhelimessa luotu avain, joka säilytetään Androidin suojatussa tallennustilassa. Emme koskaan näe sitä. Jos kadotat sen ilman varmuuskopiota, kukaan ei voi palauttaa sitä. Se poistuu tästä puhelimesta vain, jos kopioit sen, yhdistät toisen puhelimen tai tallennat sen salasananhallintaasi.",
 "Viestit, puhelut ja media",
 "Salataan puhelimessasi ennen kuin ne lähtevät (viesteille NIP-17/44, puheluille DTLS-SRTP, äänelle ja videolle AES-256-GCM). Välittimet ja tiedostopalvelimet näkevät vain lukukelvotonta dataa sekä vastaanottajan julkisen avaimen ja likimääräisen ajan.",
 "Mikä on julkista",
@@ -1025,5 +1025,14 @@
 "Katso, miten kirkas se nyt on. Kiitos, että välität.",
 "Nostettu: {0}",
 "Rauhallinen hetki ja joku, jolle puhua",
-"Puhu jollekulle nyt"
+"Puhu jollekulle nyt",
+"Tallenna varmuuskopioavaimesi",
+"Tallennettu salasananhallintaasi",
+"Salasananhallinta ei voinut tallentaa avainta. Kopioi avain ja säilytä se turvallisessa paikassa.",
+"amendissa ei ole tiliä eikä salasanan palautusta. Jos kadotat tämän puhelimen, saat identiteettisi takaisin vain varmuuskopioavaimella.",
+"Voit säilyttää sen puhelimesi salasananhallinnassa, esimerkiksi Google Password Managerissa. Kuka tahansa, joka pääsee sille tilille, voi käyttää amend-identiteettiäsi, joten suojaa tili hyvin.",
+"Voit tehdä tämän myös myöhemmin: Asetukset → Yksityisyys ja turvallisuus → Varmuuskopioavain.",
+"Tallenna salasananhallintaan",
+"Hae salasananhallinnastani",
+"Salasananhallinnastasi ei löytynyt amend-avainta"
 ]

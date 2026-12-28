@@ -50,6 +50,8 @@ import app.amend.messenger.core.crypto.Nip19
 import app.amend.messenger.core.nostr.KeyPair
 import app.amend.messenger.data.AmendRepository
 import app.amend.messenger.eco.Species
+import app.amend.messenger.util.KeyBackup
+import app.amend.messenger.util.findActivity
 import app.amend.messenger.ui.LocalParticles
 import app.amend.messenger.ui.components.LivingSky
 import app.amend.messenger.ui.components.ParticleKind
@@ -237,6 +239,15 @@ fun OnboardingScreen(onIdentity: (KeyPair) -> AmendRepository) {
                         androidx.compose.material3.TextButton(onClick = { scanning = true }) {
                             Text("Scan from my other phone", color = Color.White)
                         }
+                        val context = androidx.compose.ui.platform.LocalContext.current
+                        TextButton(onClick = {
+                            val activity = context.findActivity() ?: return@TextButton
+                            scope.launch {
+                                val found = KeyBackup.find(activity)
+                                if (found.secret != null) { input = found.secret.trim(); error = null }
+                                else if (!found.cancelled) error = "No amend key found in your password manager"
+                            }
+                        }) { Text("Get it from my password manager", color = Color.White) }
                         Spacer(Modifier.weight(1f))
                         Button(
                             onClick = {
@@ -247,6 +258,7 @@ fun OnboardingScreen(onIdentity: (KeyPair) -> AmendRepository) {
                                     error = "That doesn't look like a valid secret key"
                                 } else {
                                     haptics.success()
+                                    KeyBackup.setReminded(context) // they already keep this key somewhere
                                     val repo = onIdentity(kp)
                                     // linked from another phone: take over the account's forward-secrecy identity
                                     input.substringAfter("#fs=", "").takeIf { it.isNotEmpty() }?.let { repo.adoptRatchetIdentity(it) }

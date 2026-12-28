@@ -126,6 +126,16 @@ class MainActivity : ComponentActivity() {
                             },
                         )
                     }
+                    // once per identity, and never over the lock, a call, an SOS or the opening animation
+                    val sos by SosManager.state.collectAsStateWithLifecycle()
+                    val quiet = !locked && !call.active && !intro && crashReport == null && !inPictureInPicture.value &&
+                        sos is app.amend.messenger.util.SosState.Idle &&
+                        app.amend.messenger.util.AgeCheck.group != app.amend.messenger.util.AgeCheck.Group.UNKNOWN
+                    repo?.let { r ->
+                        if (quiet && !app.isBurner()) androidx.compose.runtime.key(r.me) {
+                            app.amend.messenger.ui.screens.BackupReminder(r.keys)
+                        }
+                    }
                     // not over an incoming call: that must be answerable straight away
                     if (intro && !call.active) AppIntro(onDone = { intro = false })
                 }

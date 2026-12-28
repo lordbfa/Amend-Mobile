@@ -591,7 +591,7 @@
 "amend está construido sobre el protocolo abierto Nostr. Tu clave funciona en cualquier app de Nostr.",
 "amend no tiene cuentas, ni anuncios, ni analíticas. Esto es lo que pasa con tus datos:",
 "Tu clave",
-"Tu identidad es una clave creada en este teléfono y guardada en el almacenamiento seguro de Android. Nunca la vemos. Si la pierdes sin respaldo, nadie puede recuperarla.",
+"Tu identidad es una clave creada en este teléfono y guardada en el almacenamiento seguro de Android. Nunca la vemos. Si la pierdes sin respaldo, nadie puede recuperarla. Solo sale de este teléfono si la copias, vinculas otro teléfono o la guardas en tu gestor de contraseñas.",
 "Mensajes, llamadas y multimedia",
 "Se cifran en tu teléfono antes de salir (NIP-17/44 para mensajes, DTLS-SRTP para llamadas, AES-256-GCM para voz y vídeo). Los relés y servidores de archivos solo ven datos ilegibles, además de la clave pública del destinatario y una hora aproximada.",
 "Qué es público",
@@ -1025,5 +1025,14 @@
 "Mira qué limpio está ahora. Gracias por cuidarlo.",
 "Piezas sacadas: {0}",
 "Un momento de calma y alguien con quien hablar",
-"Habla con alguien ahora"
+"Habla con alguien ahora",
+"Guarda tu clave de respaldo",
+"Guardada en tu gestor de contraseñas",
+"Tu gestor de contraseñas no pudo guardarla. Copia la clave y guárdala en un lugar seguro.",
+"amend no tiene cuenta ni recuperación de contraseña. Si pierdes este teléfono, tu clave de respaldo es la única forma de recuperar tu identidad.",
+"Puedes guardarla en el gestor de contraseñas del teléfono, como Google Password Manager. Quien entre en esa cuenta podrá usar tu identidad de amend, así que protégela bien.",
+"También puedes hacerlo más tarde: Ajustes → Privacidad y seguridad → Clave de respaldo.",
+"Guardar en el gestor de contraseñas",
+"Obtenerla de mi gestor de contraseñas",
+"No hay ninguna clave de amend en tu gestor de contraseñas"
 ]

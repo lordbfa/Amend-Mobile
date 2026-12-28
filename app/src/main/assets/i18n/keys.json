@@ -591,7 +591,7 @@
 "amend is built on the open Nostr protocol. Your key works in any Nostr app.",
 "amend has no accounts, no ads and no analytics. This is what happens with your data:",
 "Your key",
-"Your identity is a key created on this phone and stored in Android's secure storage. We never see it. If you lose it without a backup, nobody can recover it.",
+"Your identity is a key created on this phone and stored in Android's secure storage. We never see it. If you lose it without a backup, nobody can recover it. It leaves this phone only if you copy it, link another phone or save it in your password manager.",
 "Messages, calls and media",
 "Encrypted on your phone before they leave it (NIP-17/44 for messages, DTLS-SRTP for calls, AES-256-GCM for voice and video). Relays and file servers only see unreadable data, plus the recipient's public key and an approximate time.",
 "What is public",
@@ -1025,5 +1025,14 @@
 "Look how clear it is now. Thank you for caring.",
 "Pieces lifted out: {0}",
 "A calm moment, and someone to talk to",
-"Talk to someone now"
+"Talk to someone now",
+"Save your backup key",
+"Saved in your password manager",
+"Your password manager couldn't save it. Copy the key and keep it somewhere safe.",
+"amend has no account and no password reset. If you lose this phone, your backup key is the only way to get your identity back.",
+"You can keep it in your phone's password manager, such as Google Password Manager. Anyone who gets into that account can use your amend identity, so protect it well.",
+"You can also do this later: Settings → Privacy & security → Backup key.",
+"Save to password manager",
+"Get it from my password manager",
+"No amend key found in your password manager"
 ]

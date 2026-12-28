@@ -68,6 +68,10 @@ on your phone. Messages travel through independent Nostr relays run by other peo
   sandbox and the phone's file-based encryption.
 - Android backups and device-to-device transfer are turned off (`allowBackup=false`,
   data-extraction rules), so nothing is copied off the phone.
+- The secret key leaves the phone only when the user does it: copying it, linking another phone,
+  or saving it in the phone's **password manager** (offered once per identity, never for a burner).
+  After that, whoever gets into the password manager can use the identity. Chats with full
+  protection stay closed to them, because their keys aren't derived from the secret key.
 - Release builds strip all logging, so nothing about you reaches the system log.
 - Optional **screen lock** (fingerprint, face or phone PIN) and a blank preview in Recent apps.
 - **Screenshot protection** blocks screenshots and screen recording of chats and other

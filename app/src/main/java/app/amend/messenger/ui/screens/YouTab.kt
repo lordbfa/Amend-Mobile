@@ -9,6 +9,7 @@ import app.amend.messenger.ui.components.FloatingSection
 import app.amend.messenger.ui.components.InfoTitle
 import androidx.compose.material.icons.rounded.Settings
 import android.content.Intent
+import app.amend.messenger.util.findActivity
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.animateFloat
 import androidx.compose.animation.core.animateFloatAsState
@@ -318,7 +319,10 @@ internal fun RelayEditor(relays: List<String>, onChange: (List<String>) -> Unit)
 
 /** Secret key backup, revealed only while the user holds their finger on it. */
 @Composable
-internal fun BackupCard(nsec: String, linkExtra: String? = null) {
+internal fun BackupCard(keys: app.amend.messenger.core.nostr.KeyPair, linkExtra: String? = null) {
+    val nsec = keys.nsec
+    val scope = rememberCoroutineScope()
+    var saved by remember { mutableStateOf<app.amend.messenger.util.KeyBackup.Saved?>(null) }
     var revealed by remember { mutableStateOf(false) }
     val blur by animateFloatAsState(if (revealed) 0f else 1f, tween(250), label = "reveal")
     val haptics = rememberHaptics()
@@ -358,6 +362,25 @@ internal fun BackupCard(nsec: String, linkExtra: String? = null) {
                     copied = true
                     haptics.success()
                 }) { Text(if (copied) "Copied — store it somewhere safe and clear your clipboard" else "Copy backup key") }
+            }
+            TextButton(onClick = {
+                val activity = context.findActivity() ?: return@TextButton
+                haptics.tap()
+                scope.launch {
+                    saved = app.amend.messenger.util.KeyBackup.save(activity, keys)
+                    if (saved == app.amend.messenger.util.KeyBackup.Saved.YES) {
+                        app.amend.messenger.util.KeyBackup.setReminded(context)
+                        haptics.success()
+                    }
+                }
+            }) {
+                Text(
+                    when (saved) {
+                        app.amend.messenger.util.KeyBackup.Saved.YES -> "Saved in your password manager"
+                        app.amend.messenger.util.KeyBackup.Saved.FAILED -> "Your password manager couldn't save it. Copy the key and keep it somewhere safe."
+                        else -> "Save to password manager"
+                    },
+                )
             }
             TextButton(onClick = { haptics.tap(); linking = true }) { Text("Link another phone") }
         }

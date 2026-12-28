@@ -591,7 +591,7 @@
 "amend repose sur le protocole ouvert Nostr. Votre clé fonctionne dans n'importe quelle application Nostr.",
 "amend n'a ni comptes, ni publicités, ni statistiques. Voici ce qu'il advient de vos données :",
 "Votre clé",
-"Votre identité est une clé créée sur ce téléphone et conservée dans le stockage sécurisé d'Android. Nous ne la voyons jamais. Si vous la perdez sans sauvegarde, personne ne peut la récupérer.",
+"Votre identité est une clé créée sur ce téléphone et conservée dans le stockage sécurisé d'Android. Nous ne la voyons jamais. Si vous la perdez sans sauvegarde, personne ne peut la récupérer. Elle ne quitte ce téléphone que si vous la copiez, associez un autre téléphone ou l'enregistrez dans votre gestionnaire de mots de passe.",
 "Messages, appels et médias",
 "Chiffrés sur votre téléphone avant de partir (NIP-17/44 pour les messages, DTLS-SRTP pour les appels, AES-256-GCM pour la voix et la vidéo). Les relais et serveurs de fichiers ne voient que des données illisibles, la clé publique du destinataire et une heure approximative.",
 "Ce qui est public",
@@ -1025,5 +1025,14 @@
 "Regardez comme elle est claire maintenant. Merci d'en prendre soin.",
 "Déchets sortis : {0}",
 "Un moment de calme et quelqu'un à qui parler",
-"Parler à quelqu'un maintenant"
+"Parler à quelqu'un maintenant",
+"Sauvegardez votre clé de sauvegarde",
+"Enregistrée dans votre gestionnaire de mots de passe",
+"Votre gestionnaire de mots de passe n'a pas pu l'enregistrer. Copiez la clé et gardez-la en lieu sûr.",
+"amend n'a ni compte ni réinitialisation de mot de passe. Si vous perdez ce téléphone, votre clé de sauvegarde est le seul moyen de récupérer votre identité.",
+"Vous pouvez la garder dans le gestionnaire de mots de passe du téléphone, comme Google Password Manager. Toute personne accédant à ce compte peut utiliser votre identité amend : protégez-le bien.",
+"Vous pouvez aussi le faire plus tard : Réglages → Confidentialité et sécurité → Clé de sauvegarde.",
+"Enregistrer dans le gestionnaire de mots de passe",
+"La récupérer dans mon gestionnaire de mots de passe",
+"Aucune clé amend dans votre gestionnaire de mots de passe"
 ]

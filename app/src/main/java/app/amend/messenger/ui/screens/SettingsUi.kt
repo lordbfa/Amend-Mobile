@@ -490,7 +490,7 @@ private fun PrivacyPage(app: AmendApp, repo: AmendRepository) {
     InstantsAudienceCard(repo)
     ScreenshotCard()
     WatchTextCard()
-    BackupCard(repo.keys.nsec, linkExtra = repo.ratchetLinkPart())
+    BackupCard(repo.keys, linkExtra = repo.ratchetLinkPart())
     BurnerCard(app)
     OutlinedButton(
         onClick = { confirm = true },
@@ -619,7 +619,7 @@ private fun ForwardSecrecyCard(repo: AmendRepository) {
 private fun PolicyPage() {
     TextCard(
         null to "amend has no accounts, no ads and no analytics. This is what happens with your data:",
-        "Your key" to "Your identity is a key created on this phone and stored in Android's secure storage. We never see it. If you lose it without a backup, nobody can recover it.",
+        "Your key" to "Your identity is a key created on this phone and stored in Android's secure storage. We never see it. If you lose it without a backup, nobody can recover it. It leaves this phone only if you copy it, link another phone or save it in your password manager.",
         "Messages, calls and media" to "Encrypted on your phone before they leave it (NIP-17/44 for messages, DTLS-SRTP for calls, AES-256-GCM for voice and video). Relays and file servers only see unreadable data, plus the recipient's public key and an approximate time.",
         "What is public" to "Your profile (name, about, photo) and anything you post on the community eco map (photo, place, note). Photos are stripped of hidden camera data before upload.",
         "Location" to "Used only when you ask: SOS (sent only to the people you chose), weather (rounded to about 1 km and sent to MET Norway for weather and Open-Meteo for air and rivers; the same place sets your local eco map list), the eco map and the icon's sunrise time (on the phone).",

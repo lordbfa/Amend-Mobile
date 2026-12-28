@@ -40,3 +40,7 @@
 -keep class * extends androidx.room.RoomDatabase { <init>(); }
 -keep class * implements androidx.startup.Initializer { <init>(); }
 -keep class * extends androidx.work.ListenableWorker { <init>(android.content.Context, androidx.work.WorkerParameters); }
+
+# Credential Manager finds its Play services provider (Android 13 and older) by class name
+-if class androidx.credentials.CredentialManager
+-keep class androidx.credentials.playservices.** { *; }

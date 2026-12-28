@@ -591,7 +591,7 @@
 "amend basiert auf dem offenen Nostr-Protokoll. Dein Schlüssel funktioniert in jeder Nostr-App.",
 "amend hat keine Konten, keine Werbung und keine Analysen. Das passiert mit deinen Daten:",
 "Dein Schlüssel",
-"Deine Identität ist ein Schlüssel, der auf diesem Handy erstellt und im sicheren Speicher von Android abgelegt wird. Wir sehen ihn nie. Verlierst du ihn ohne Sicherung, kann ihn niemand wiederherstellen.",
+"Deine Identität ist ein Schlüssel, der auf diesem Handy erstellt und im sicheren Speicher von Android abgelegt wird. Wir sehen ihn nie. Verlierst du ihn ohne Sicherung, kann ihn niemand wiederherstellen. Er verlässt dieses Handy nur, wenn du ihn kopierst, ein anderes Handy verknüpfst oder ihn in deinem Passwortmanager speicherst.",
 "Nachrichten, Anrufe und Medien",
 "Werden auf deinem Handy verschlüsselt, bevor sie es verlassen (NIP-17/44 für Nachrichten, DTLS-SRTP für Anrufe, AES-256-GCM für Sprache und Video). Relays und Dateiserver sehen nur unlesbare Daten sowie den öffentlichen Schlüssel des Empfängers und eine ungefähre Uhrzeit.",
 "Was öffentlich ist",
@@ -1025,5 +1025,14 @@
 "Sieh nur, wie klar er jetzt ist. Danke, dass es dir nicht egal ist.",
 "Herausgeholt: {0}",
 "Ein ruhiger Moment und jemand zum Reden",
-"Jetzt mit jemandem reden"
+"Jetzt mit jemandem reden",
+"Sichere deinen Sicherungsschlüssel",
+"In deinem Passwortmanager gespeichert",
+"Dein Passwortmanager konnte ihn nicht speichern. Kopiere den Schlüssel und bewahre ihn sicher auf.",
+"amend hat kein Konto und keine Passwort-Zurücksetzung. Verlierst du dieses Handy, bekommst du deine Identität nur mit dem Sicherungsschlüssel zurück.",
+"Du kannst ihn im Passwortmanager deines Handys aufbewahren, zum Beispiel im Google Password Manager. Wer in dieses Konto gelangt, kann deine amend-Identität nutzen. Schütze es also gut.",
+"Das geht auch später: Einstellungen → Datenschutz & Sicherheit → Sicherungsschlüssel.",
+"Im Passwortmanager speichern",
+"Aus meinem Passwortmanager holen",
+"Kein amend-Schlüssel in deinem Passwortmanager gefunden"
 ]

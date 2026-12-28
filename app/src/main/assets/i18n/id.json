@@ -591,7 +591,7 @@
 "amend dibangun di atas protokol terbuka Nostr. Kuncimu berfungsi di aplikasi Nostr mana pun.",
 "amend tidak punya akun, iklan, maupun analitik. Inilah yang terjadi pada datamu:",
 "Kuncimu",
-"Identitasmu adalah kunci yang dibuat di ponsel ini dan disimpan di penyimpanan aman Android. Kami tidak pernah melihatnya. Jika hilang tanpa cadangan, tidak ada yang bisa memulihkannya.",
+"Identitasmu adalah kunci yang dibuat di ponsel ini dan disimpan di penyimpanan aman Android. Kami tidak pernah melihatnya. Jika hilang tanpa cadangan, tidak ada yang bisa memulihkannya. Kunci ini hanya keluar dari ponsel ini jika kamu menyalinnya, menautkan ponsel lain, atau menyimpannya di pengelola sandimu.",
 "Pesan, panggilan, dan media",
 "Dienkripsi di ponselmu sebelum keluar (NIP-17/44 untuk pesan, DTLS-SRTP untuk panggilan, AES-256-GCM untuk suara dan video). Relay dan server berkas hanya melihat data yang tak terbaca, ditambah kunci publik penerima dan perkiraan waktu.",
 "Apa yang publik",
@@ -1025,5 +1025,14 @@
 "Lihat betapa jernihnya sekarang. Terima kasih sudah peduli.",
 "Sampah diangkat: {0}",
 "Momen tenang, dan seseorang untuk diajak bicara",
-"Bicara dengan seseorang sekarang"
+"Bicara dengan seseorang sekarang",
+"Simpan kunci cadanganmu",
+"Tersimpan di pengelola sandimu",
+"Pengelola sandimu tidak bisa menyimpannya. Salin kuncinya dan simpan di tempat aman.",
+"amend tidak punya akun atau reset sandi. Jika ponsel ini hilang, kunci cadangan adalah satu-satunya cara mendapatkan kembali identitasmu.",
+"Kamu bisa menyimpannya di pengelola sandi ponselmu, misalnya Google Password Manager. Siapa pun yang masuk ke akun itu bisa memakai identitas amend-mu, jadi lindungi dengan baik.",
+"Bisa juga dilakukan nanti: Setelan → Privasi & keamanan → Kunci cadangan.",
+"Simpan ke pengelola sandi",
+"Ambil dari pengelola sandiku",
+"Tidak ada kunci amend di pengelola sandimu"
 ]

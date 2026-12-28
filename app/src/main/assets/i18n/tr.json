@@ -591,7 +591,7 @@
 "amend açık Nostr protokolü üzerine kurulmuştur. Anahtarın her Nostr uygulamasında çalışır.",
 "amend'de hesap, reklam veya analiz yok. Verilerinle olan şu:",
 "Anahtarın",
-"Kimliğin, bu telefonda oluşturulup Android'in güvenli depolamasında saklanan bir anahtardır. Onu asla görmeyiz. Yedeksiz kaybedersen kimse kurtaramaz.",
+"Kimliğin, bu telefonda oluşturulup Android'in güvenli depolamasında saklanan bir anahtardır. Onu asla görmeyiz. Yedeksiz kaybedersen kimse kurtaramaz. Bu telefondan yalnızca sen kopyalarsan, başka bir telefon bağlarsan veya parola yöneticine kaydedersen çıkar.",
 "Mesajlar, aramalar ve medya",
 "Telefonundan çıkmadan önce şifrelenir (mesajlar için NIP-17/44, aramalar için DTLS-SRTP, ses ve video için AES-256-GCM). Aktarıcılar ve dosya sunucuları yalnızca okunamayan veriyi, alıcının açık anahtarını ve yaklaşık bir zamanı görür.",
 "Neler herkese açık",
@@ -1025,5 +1025,14 @@
 "Bak şimdi ne kadar berrak. Önemsediğin için teşekkürler.",
 "Çıkarılan parça: {0}",
 "Sakin bir an ve konuşacak biri",
-"Şimdi biriyle konuş"
+"Şimdi biriyle konuş",
+"Yedek anahtarını kaydet",
+"Parola yöneticine kaydedildi",
+"Parola yöneticin kaydedemedi. Anahtarı kopyala ve güvenli bir yerde sakla.",
+"amend'de hesap da parola sıfırlama da yok. Bu telefonu kaybedersen kimliğini geri almanın tek yolu yedek anahtarındır.",
+"Onu telefonunun parola yöneticisinde, örneğin Google Password Manager'da saklayabilirsin. O hesaba giren herkes amend kimliğini kullanabilir, bu yüzden hesabı iyi koru.",
+"Bunu sonra da yapabilirsin: Ayarlar → Gizlilik ve güvenlik → Yedek anahtar.",
+"Parola yöneticisine kaydet",
+"Parola yöneticimden al",
+"Parola yöneticinde amend anahtarı bulunamadı"
 ]

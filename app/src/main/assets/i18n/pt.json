@@ -591,7 +591,7 @@
 "O amend é construído sobre o protocolo aberto Nostr. A sua chave funciona em qualquer app Nostr.",
 "O amend não tem contas, anúncios nem análises. Isto é o que acontece com os seus dados:",
 "A sua chave",
-"A sua identidade é uma chave criada neste telemóvel e guardada no armazenamento seguro do Android. Nunca a vemos. Se a perder sem cópia de segurança, ninguém a pode recuperar.",
+"A sua identidade é uma chave criada neste telemóvel e guardada no armazenamento seguro do Android. Nunca a vemos. Se a perder sem cópia de segurança, ninguém a pode recuperar. Só sai deste telemóvel se a copiar, ligar outro telemóvel ou a guardar no seu gestor de palavras-passe.",
 "Mensagens, chamadas e multimédia",
 "Encriptadas no seu telemóvel antes de saírem (NIP-17/44 para mensagens, DTLS-SRTP para chamadas, AES-256-GCM para voz e vídeo). Retransmissores e servidores de ficheiros só veem dados ilegíveis, além da chave pública do destinatário e uma hora aproximada.",
 "O que é público",
@@ -1025,5 +1025,14 @@
 "Veja como está limpo agora. Obrigado por se importar.",
 "Itens retirados: {0}",
 "Um momento de calma e alguém para conversar",
-"Converse com alguém agora"
+"Converse com alguém agora",
+"Guarde a sua chave de cópia de segurança",
+"Guardada no seu gestor de palavras-passe",
+"O seu gestor de palavras-passe não conseguiu guardá-la. Copie a chave e guarde-a num lugar seguro.",
+"O amend não tem conta nem recuperação de palavra-passe. Se perder este telemóvel, a chave de cópia de segurança é a única forma de recuperar a sua identidade.",
+"Pode guardá-la no gestor de palavras-passe do telemóvel, como o Google Password Manager. Quem entrar nessa conta pode usar a sua identidade amend, por isso proteja-a bem.",
+"Também pode fazer isto mais tarde: Definições → Privacidade e segurança → Chave de cópia de segurança.",
+"Guardar no gestor de palavras-passe",
+"Obter do meu gestor de palavras-passe",
+"Nenhuma chave amend encontrada no seu gestor de palavras-passe"
 ]

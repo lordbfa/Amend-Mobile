@@ -295,7 +295,7 @@ class AmendApp : Application() {
      */
     private fun wipeIdentityTraces() {
         app.amend.messenger.util.Verified.clear()
-        listOf("amend_notify", "amend_live_share", "amend_checkin", "amend_eco_map", "amend_fakecall", app.amend.messenger.util.Verified.PREFS)
+        listOf("amend_notify", "amend_live_share", "amend_checkin", "amend_eco_map", "amend_fakecall", app.amend.messenger.util.KeyBackup.PREFS, app.amend.messenger.util.Verified.PREFS)
             .forEach { runCatching { getSharedPreferences(it, MODE_PRIVATE).edit().clear().apply() } }
         runCatching {
             val sos = app.amend.messenger.util.SosPrefs(this)
