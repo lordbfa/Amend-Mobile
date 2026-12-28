@@ -23,8 +23,10 @@ import app.amend.messenger.ui.AmendRoot
 import app.amend.messenger.ui.tr
 import app.amend.messenger.util.CrashLog
 import app.amend.messenger.ui.components.AppIntro
+import app.amend.messenger.ui.screens.BackupReminder
 import app.amend.messenger.ui.screens.LockScreen
 import app.amend.messenger.ui.theme.AmendTheme
+import app.amend.messenger.util.AgeCheck
 import app.amend.messenger.util.AppLock
 import app.amend.messenger.util.AppVisibility
 import app.amend.messenger.util.LiveService
@@ -37,6 +39,7 @@ import app.amend.messenger.util.PressPattern
 import app.amend.messenger.util.Performance
 import app.amend.messenger.util.SosManager
 import app.amend.messenger.util.SosPrefs
+import app.amend.messenger.util.SosState
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.collectLatest
@@ -129,11 +132,10 @@ class MainActivity : ComponentActivity() {
                     // once per identity, and never over the lock, a call, an SOS or the opening animation
                     val sos by SosManager.state.collectAsStateWithLifecycle()
                     val quiet = !locked && !call.active && !intro && crashReport == null && !inPictureInPicture.value &&
-                        sos is app.amend.messenger.util.SosState.Idle &&
-                        app.amend.messenger.util.AgeCheck.group != app.amend.messenger.util.AgeCheck.Group.UNKNOWN
+                        sos is SosState.Idle && AgeCheck.group != AgeCheck.Group.UNKNOWN
                     repo?.let { r ->
                         if (quiet && !app.isBurner()) androidx.compose.runtime.key(r.me) {
-                            app.amend.messenger.ui.screens.BackupReminder(r.keys)
+                            BackupReminder(r.keys)
                         }
                     }
                     // not over an incoming call: that must be answerable straight away
